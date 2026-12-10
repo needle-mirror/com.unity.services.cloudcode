@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Unity.Services.CloudCode.Authoring.Editor.Modules;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
-using UnityEditor.Compilation;
 using UnityEngine;
 
 namespace Unity.Services.CloudCode.Authoring.Editor.SourceGenerator
@@ -17,15 +17,15 @@ namespace Unity.Services.CloudCode.Authoring.Editor.SourceGenerator
     /// Player builds read client bindings from Cloud manifests in <c>Library/CloudModules</c>, which Bee doesn't track.
     /// Touching a client source when its manifest is newer makes Bee recompile it rather than reuse a stale DLL.
     /// </summary>
-    class StalePlayerBindingsInvalidator : IPreprocessBuildWithReport
+    class StalePlayerClientInvalidator : IPreprocessBuildWithReport
     {
         // Runs after StaleManifestBuildCleaner has removed orphaned manifests.
         public int callbackOrder => 1;
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            var clientSources = CompilationPipeline.GetAssemblies(AssembliesType.Player)
-                .ToDictionary(assembly => assembly.name, assembly => (IReadOnlyList<string>)assembly.sourceFiles,
+            var clientSources = ScriptProjects.Player()
+                .ToDictionary(project => project.Name, project => project.SourceFiles,
                     StringComparer.OrdinalIgnoreCase);
 
             InvalidateStaleClients(StaleManifestCleaner.BehaviourBindingManifestDirectory,
@@ -51,7 +51,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.SourceGenerator
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                Debug.LogWarning($"[CloudCode] Could not check '{bindingDirectory}' for stale player bindings: {e.Message}");
+                Debug.LogWarning($"[CloudCode] Could not check '{bindingDirectory}' for stale player client code: {e.Message}");
                 return touched;
             }
 
@@ -95,7 +95,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.SourceGenerator
                 }
 
                 Debug.LogWarning(
-                    $"[CloudCode] '{client}' may ship outdated bindings for Cloud module '{cloudModule}': none of its " +
+                    $"[CloudCode] '{client}' may ship outdated client code for Cloud module '{cloudModule}': none of its " +
                     "source files could be updated to force a rebuild (are they read-only?). Make any edit to a " +
                     "file in that assembly, or use Clean Build, before building again.");
             }

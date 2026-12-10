@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Reflection;
 using UnityEditor;
-using UnityEditor.Compilation;
 
 namespace Unity.Services.CloudCode.Authoring.Editor.Modules
 {
@@ -46,8 +45,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules
 
         static bool IsProjectAssembly(string assemblyName)
         {
-            return CompilationPipeline.GetAssemblies(AssembliesType.Editor)
-                .Any(assembly => assembly.name == assemblyName);
+            return ScriptProjects.Editor()
+                .Any(project => project.Name == assemblyName);
         }
 
         /// <summary>A cloud class deriving from CloudBehaviour makes the module a Cloud Behaviour.</summary>

@@ -22,6 +22,8 @@ namespace Unity.Services.CloudCode.Internal
         public Dictionary<string, string> Headers { get; }
         /// <summary>The response status code.</summary>
         public long Status { get; set; }
+        /// <summary>The response body as received, before it was parsed into the result.</summary>
+        public byte[] Data { get; }
 
         /// <summary>Constructor</summary>
         /// <param name="httpResponse">The HTTP response.</param>
@@ -29,6 +31,7 @@ namespace Unity.Services.CloudCode.Internal
         {
             this.Headers = httpResponse.Headers;
             this.Status = httpResponse.StatusCode;
+            this.Data = httpResponse.Data;
         }
     }
 

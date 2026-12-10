@@ -239,8 +239,16 @@ namespace Unity.Services.CloudCode.Subscriptions
             var subscription = new SubscriptionChannel(rawWireChannel, upstreamCallbacks);
             subscription.PlayerId = intendedPlayer;
 
+            // Only MessageReceived is filtered. Bytes carry no type to test, and the
+            // other events are connection-level, so every subscriber still needs them.
             upstreamCallbacks.MessageReceived += message
-                => FanOut(state, subscription, c => c.InvokeMessageReceived(message));
+                => FanOut(state, subscription, c =>
+                {
+                    if (c.ReceivesBehaviourMessages || !CloudBehaviourMessages.IsBehaviourMessageType(message?.MessageType))
+                    {
+                        c.InvokeMessageReceived(message);
+                    }
+                });
             upstreamCallbacks.MessageBytesReceived += bytes
                 => FanOut(state, subscription, c => c.InvokeMessageBytesReceived(bytes));
             upstreamCallbacks.ConnectionStateChanged += connectionState

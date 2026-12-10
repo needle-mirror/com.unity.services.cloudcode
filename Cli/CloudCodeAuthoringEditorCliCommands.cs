@@ -22,7 +22,7 @@ namespace Unity.Services.CloudCode.Cli
     static class CloudCodeAuthoringEditorCliCommands
     {
         [CliGroupCommand(CloudCodeCliConstants.Group,
-            "Create a Cloud Code JavaScript script (.js) seeded with the default template — the same as Create > Services > Cloud Code Js Script")]
+            "Create a legacy Cloud Code JavaScript script (.js) seeded with the default template — the same as Create > Services > Legacy > Cloud Code Js Script")]
         public static CreatedConfigDto CreateJsScript(
             [CliArg("path", "Project-relative asset path (the Assets/ prefix and extension are optional). Defaults to Assets/new_cloud_code_script.js")] string path = null)
         {
@@ -35,7 +35,7 @@ namespace Unity.Services.CloudCode.Cli
         }
 
         [CliGroupCommand(CloudCodeCliConstants.Group,
-            "Create a Cloud Code C# Module Reference (.ccmr) pointing at a module path")]
+            "Create a legacy Cloud Code C# Module Reference (.ccmr) pointing at a module path")]
         public static CreatedConfigDto CreateModuleReference(
             [CliArg("path", "Project-relative asset path (the Assets/ prefix and .ccmr extension are optional). Defaults to Assets/new_module_reference.ccmr")] string path = null)
         {

@@ -8,7 +8,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
     internal static class CloudCodeLocalToolbarBootstrap
     {
         static CloudCodeLocalToolbarController m_ToolbarController;
-        const string k_ToolbarPath = "Services/Cloud Code";
+        const string k_ToolbarPath = CloudCodeToolbarButton.k_OverlayId;
 
         [MainToolbarElement(k_ToolbarPath, defaultDockPosition = MainToolbarDockPosition.Right)]
         public static MainToolbarElement CreateToolbar()

@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Unity.Services.CloudCode.Core;
 using Unity.Services.CloudCode.Shared;
 
@@ -151,22 +151,23 @@ namespace Unity.Services.CloudBehaviours
         }
 
         /// <summary>
-        /// Reads an endpoint's return value out of the response envelope, reporting a missing or
+        /// Reads an endpoint's return value out of the response body, reporting a missing or
         /// unreadable payload against the endpoint rather than as a null-reference or JSON error.
         /// </summary>
-        internal static T ReadResult<T>(JObject response, string functionName)
+        /// <remarks>
+        /// Read from the text rather than a parsed JObject, which holds every fractional
+        /// number as a double, so a decimal result keeps all its digits.
+        /// </remarks>
+        internal static T ReadResult<T>(string responseBody, string functionName)
         {
-            var value = response ? ["output"] ? ["value"];
-            if (value == null)
-            {
-                throw new InvalidOperationException(
-                    $"'{functionName}' returned a response with no output value, so its result could not be "
-                    + "read. The deployed module may not match the bindings this caller was generated against.");
-            }
-
+            ResultEnvelope<T> envelope = null;
             try
             {
-                return value.ToObject<T>();
+                if (!string.IsNullOrEmpty(responseBody))
+                {
+                    using var reader = new JsonTextReader(new StringReader(responseBody));
+                    envelope = JsonSerializer.CreateDefault().Deserialize<ResultEnvelope<T>>(reader);
+                }
             }
             catch (Exception e) when (e is JsonException or ArgumentException or FormatException
                                       or InvalidCastException or OverflowException)
@@ -175,11 +176,48 @@ namespace Unity.Services.CloudBehaviours
                 // nothing useful; every one of them means the payload does not fit T.
                 throw new InvalidOperationException(
                     $"'{functionName}' returned a value that could not be read as {typeof(T)}. The deployed "
-                    + "module may not match the bindings this caller was generated against.", e);
+                    + "module may not match the client code this caller was generated against.", e);
+            }
+
+            if (envelope?.Output == null || !envelope.Output.HasValue)
+            {
+                throw new InvalidOperationException(
+                    $"'{functionName}' returned a response with no output value, so its result could not be "
+                    + "read. The deployed module may not match the client code this caller was generated against.");
+            }
+
+            return envelope.Output.Value;
+        }
+
+        [JsonObject(MissingMemberHandling = MissingMemberHandling.Ignore)]
+        sealed class ResultEnvelope<T>
+        {
+            [JsonProperty("output")]
+            public ResultOutput<T> Output { get; set; }
+        }
+
+        [JsonObject(MissingMemberHandling = MissingMemberHandling.Ignore)]
+        sealed class ResultOutput<T>
+        {
+            T m_Value;
+
+            // A JSON null or default is a value the endpoint returned, whatever the module's settings; only an absent one is missing.
+            [JsonIgnore]
+            public bool HasValue { get; private set; }
+
+            [JsonProperty("value", NullValueHandling = NullValueHandling.Include, DefaultValueHandling = DefaultValueHandling.Include)]
+            public T Value
+            {
+                get => m_Value;
+                set
+                {
+                    m_Value = value;
+                    HasValue = true;
+                }
             }
         }
 
-        internal async Task<JObject> PostAsync(
+        internal async Task<string> PostAsync(
             string functionName,
             string scopeType,
             string operation,
@@ -236,12 +274,12 @@ namespace Unity.Services.CloudBehaviours
             options.HeaderParameters.Add("Content-Type", "application/json");
             options.HeaderParameters.Add("Accept", "application/json");
 
-            var response = await _client.PostAsync<JObject>(
+            var response = await _client.PostAsync(
                 $"/v1/projects/{_ctx.ProjectId}/modules/{_moduleName}/{functionName}",
                 options,
                 _configuration);
 
-            return response.Data;
+            return response.RawContent;
         }
     }
 
@@ -273,7 +311,7 @@ namespace Unity.Services.CloudBehaviours
             return _transport.RegisterAsync(delay, FunctionName, _parameters);
         }
 
-        protected Task<JObject> PostAsync(string scopeId)
+        protected Task<string> PostAsync(string scopeId)
         {
             return _transport.PostAsync(FunctionName, _scopeType, _operation, _parameters, scopeId);
         }

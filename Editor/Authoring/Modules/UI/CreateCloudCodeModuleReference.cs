@@ -21,7 +21,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
     {
         const string k_DefaultReferenceName = "new_module_reference";
 
-        [MenuItem("Assets/Create/Services/Cloud Code C# Module Reference", false, 69)]
+        [MenuItem("Assets/Create/Services/Legacy/Cloud Code C# Module Reference", false, 69)]
         public static void CreateModuleReferenceFile()
         {
             const string filePath = k_DefaultReferenceName + CloudCodeModuleReferenceResources.FileExtension;

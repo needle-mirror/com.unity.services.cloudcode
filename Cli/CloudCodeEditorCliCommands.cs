@@ -131,10 +131,10 @@ namespace Unity.Services.CloudCode.Cli
         }
 
         [CliGroupCommand(CloudCodeCliConstants.Group,
-            "Read the local Cloud Code server's log (module output and server errors). Pass the returned cursor back to get only newer entries. After the server stops, reads this project's last run's log. Tokens are redacted. Each call reads at most 1 MiB of the log: the newest 1 MiB without a cursor, the next 1 MiB after it with one (HasMore says when more remains)")]
+            "Read the local Cloud Code server's log: module output, server errors, and the server's own activity such as module loads and the calls it receives. Pass the returned cursor back to get only newer entries. After the server stops, reads this project's last run's log. Bearer tokens and JWTs in messages are redacted. Each call reads at most 1 MiB of the log: the newest 1 MiB without a cursor, the next 1 MiB after it with one (HasMore says when more remains)")]
         public static LocalServerLogPage GetLocalServerLogs(
             [CliArg("limit", "Maximum entries to return (default 100). Without a cursor: the newest; with one: the oldest after it")] int limit = 100,
-            [CliArg("level", "Minimum level: verbose, info, warning or error (default info). Server plumbing counts as verbose")] string level = "info",
+            [CliArg("level", "Minimum level: verbose, info, warning or error (default verbose: every entry). The server's own activity is reported as verbose; pass info for module output and server errors only")] string level = "verbose",
             [CliArg("cursor", "Cursor from a previous call: return only entries written after it")] string cursor = null)
         {
             return LocalServerLogReader.Read(LocalServer().GetLogFilePath(), limit, level, cursor);

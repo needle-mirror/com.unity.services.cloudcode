@@ -22,7 +22,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
 
         internal const string k_CloudModuleInputFieldName = "cloud-module-name-input";
         internal const string k_CloudScriptInputFieldName = "cloud-script-name-input";
-        internal const string k_ClientScriptInputFieldName = "client-bindings-input";
+        internal const string k_ClientScriptInputFieldName = "client-script-input";
         internal const string k_CloudAssemblyInputFieldName = "cloud-assembly-input";
         internal const string k_ClientAssemblyInputFieldName = "client-assembly-input";
 
@@ -32,7 +32,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         TextField m_CloudScriptNameInputField;
         TextField m_CloudModuleNameInputField;
         TextElement m_CloudAssemblyNameInputField;
-        TextElement m_ClientSideBindings;
+        TextElement m_ClientSideScript;
         TextElement m_ClientAssemblyNameInputField;
         TextElement m_DirCloudInputField;
         TextElement m_DirClientInputField;
@@ -46,12 +46,12 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         static readonly string k_CloudTabHeading = L10n.Tr("Server side setup that creates a Cloud Code Script and its assembly representing your server code.");
         static readonly string k_CloudTabSubHeading = L10n.Tr("This can be deployed onto Cloud Code servers via the created Cloud C# Module.");
         static readonly string k_ClientTabTitle = L10n.Tr("Client");
-        static readonly string k_ClientTabHeading = L10n.Tr("Client side bindings are generated to call the server side functions.");
+        static readonly string k_ClientTabHeading = L10n.Tr("A client script is generated to call the server-side functions.");
         static readonly string k_DirectoryTitle = L10n.Tr("Directory");
         static readonly string k_ScriptInputTitle = L10n.Tr("Cloud Code Script");
         static readonly string k_ModuleInputTitle = L10n.Tr("Cloud Code C# Module");
         static readonly string k_AssemblyInputTitle = L10n.Tr("Assembly Definition");
-        static readonly string k_ClientSideBidingsTitle = L10n.Tr("Client Side Bindings");
+        static readonly string k_ClientScriptTitle = L10n.Tr("Client Script");
         static readonly string k_ButtonConfirmText = L10n.Tr("Confirm");
         static readonly string k_ButtonCancelText = L10n.Tr("Cancel");
         static readonly string k_InvalidCharToolTip =
@@ -59,7 +59,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         static readonly string k_InvalidModuleNameToolTip =
             L10n.Tr("A module name can only contain letters, digits and underscores, up to 50 characters, and must start with a letter.");
 
-        internal delegate bool OnSubmitCallback(string moduleName, string cloudScriptName, string clientScriptName,
+        internal delegate bool OnSubmitCallback(string moduleName, string cloudScriptName,
             string cloudAssemblyName, string clientAssemblyName);
 
         OnSubmitCallback m_OnSubmitForm;
@@ -102,7 +102,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             m_CloudAssemblyNameInputField.text =  $"{moduleName}.asmdef";
             m_ClientAssemblyNameInputField.text = $"{moduleName}Client.asmdef";
             m_CloudScriptNameInputField.value = assetName;
-            m_ClientSideBindings.text = $"{assetName}Client.cs";
+            m_ClientSideScript.text = $"{assetName}Client.cs";
             m_CloudScriptNameInputField.tooltip = k_InvalidCharToolTip;
             m_CloudModuleNameInputField.tooltip = k_InvalidModuleNameToolTip;
             RefreshDirectoryPreview(moduleName);
@@ -184,12 +184,12 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
 
             m_CloudScriptNameInputField.RegisterValueChangedCallback((evt) =>
             {
-                ApplySanitizedValue(m_CloudScriptNameInputField, ScriptNameSanitizer.Sanitize(evt.newValue));
-                m_ClientSideBindings.text = $"{m_CloudScriptNameInputField.text}Client.cs";
+                ApplySanitizedValue(m_CloudScriptNameInputField, evt.newValue, ScriptNameSanitizer.Sanitize);
+                m_ClientSideScript.text = $"{m_CloudScriptNameInputField.text}Client.cs";
             });
             m_CloudModuleNameInputField.RegisterValueChangedCallback((evt) =>
             {
-                ApplySanitizedValue(m_CloudModuleNameInputField, ModuleNameSanitizer.Sanitize(evt.newValue));
+                ApplySanitizedValue(m_CloudModuleNameInputField, evt.newValue, ModuleNameSanitizer.Sanitize);
 
                 var sanitzedModuleName = m_CloudModuleNameInputField.text;
                 m_CloudAssemblyNameInputField.text = $"{sanitzedModuleName}.asmdef";
@@ -205,9 +205,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             m_Root.Q<VisualElement>("client-directory-icon").AddToClassList("creation-window-directory__icon");
             m_DirClientInputField = m_Root.Q<TextElement>("client-directory-input");
 
-            m_Root.Q<TextElement>("client-bindings-label").text = k_ClientSideBidingsTitle;
+            m_Root.Q<TextElement>("client-script-label").text = k_ClientScriptTitle;
             m_Root.Q<TextElement>("client-assembly-label").text = k_AssemblyInputTitle;
-            m_ClientSideBindings = m_Root.Q<TextElement>(k_ClientScriptInputFieldName);
+            m_ClientSideScript = m_Root.Q<TextElement>(k_ClientScriptInputFieldName);
             m_ClientAssemblyNameInputField = m_Root.Q<TextElement>(k_ClientAssemblyInputFieldName);
         }
 
@@ -237,9 +237,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             return scriptPath;
         }
 
-        void ApplySanitizedValue(TextField field, string sanitizedValue)
+        void ApplySanitizedValue(TextField field, string rawValue, Func<string, string> sanitize)
         {
-            field.value = sanitizedValue;
+            SanitizedTextInput.SetValue(field, rawValue, sanitize);
             UpdateConfirmButtonState();
         }
 
@@ -247,18 +247,17 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         {
             var moduleName = m_CloudModuleNameInputField.text;
             var cloudScriptName = m_CloudScriptNameInputField.value;
-            var clientScriptName = Path.GetFileNameWithoutExtension(m_ClientSideBindings.text);
             var cloudAssemblyName = Path.GetFileNameWithoutExtension(m_CloudAssemblyNameInputField.text);
             var clientAssemblyName = Path.GetFileNameWithoutExtension(m_ClientAssemblyNameInputField.text);
 
             try
             {
-                if (m_OnSubmitForm.Invoke(moduleName, cloudScriptName, clientScriptName, cloudAssemblyName, clientAssemblyName))
+                if (m_OnSubmitForm.Invoke(moduleName, cloudScriptName, cloudAssemblyName, clientAssemblyName))
                     Close();
             }
             catch (Exception e)
             {
-                Debug.LogError($"Internal Error occured in Create Cloud Code module: {e.Message}");
+                Debug.LogError($"Internal Error occurred in Create Cloud Code module: {e.Message}");
             }
         }
     }

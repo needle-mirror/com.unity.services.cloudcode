@@ -33,7 +33,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         static readonly string k_ToolbarTooltipTextStopping =
             L10n.Tr($"{k_ToolbarTooltipTextBase}Current state: server stopping");
         static readonly string k_ToolbarTooltipTextError =
-            L10n.Tr($"{k_ToolbarTooltipTextBase}Current state: error occured. Please view Console for more details");
+            L10n.Tr($"{k_ToolbarTooltipTextBase}Current state: error occurred. Please view Console for more details");
 
         // Visual elements of the Local Cloud Code Toolbar control
         MainToolbarContent m_MainToolbarContent;

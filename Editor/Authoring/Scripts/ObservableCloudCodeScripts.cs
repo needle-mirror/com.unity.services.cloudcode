@@ -62,13 +62,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Scripts
         {
             var newAsset = ScriptableObject.CreateInstance<CloudCodeScript>();
             newAsset.Model = asset.Model;
-            asset = newAsset;
-            if (asset.Model.Name.GetNameWithoutExtension() == null)
-            {
-                asset.Model.Name = ScriptName.FromPath(asset.Path);
-            }
-
-            return asset;
+            return newAsset;
         }
 
         public CloudCodeScript GetOrCreateInstance(string ctxAssetPath)

@@ -1,6 +1,7 @@
 #if UNITY_PIPELINE_AVAILABLE && UNITY_EDITOR
 using System;
 using System.IO;
+using Unity.Services.CloudCode.Authoring.Editor.Modules.UI;
 using Unity.Services.CloudCode.Authoring.Editor.Scripts;
 using UnityEditor;
 using UnityEngine;
@@ -14,10 +15,12 @@ namespace Unity.Services.CloudCode.Cli
     /// </summary>
     static class CliAssetPaths
     {
-        /// <summary>Strip characters a script name can't contain.</summary>
+        /// <summary>Drop a typed .cs extension, as the Assets > Create menus do, then strip characters a script name can't contain.</summary>
         public static string SanitizeName(string name)
         {
-            return string.IsNullOrWhiteSpace(name) ? null : ScriptNameSanitizer.Sanitize(name.Trim());
+            return string.IsNullOrWhiteSpace(name)
+                ? null
+                : ScriptNameSanitizer.Sanitize(CreateCloudCodeModule.RemoveScriptExtension(name.Trim()));
         }
 
         /// <summary>

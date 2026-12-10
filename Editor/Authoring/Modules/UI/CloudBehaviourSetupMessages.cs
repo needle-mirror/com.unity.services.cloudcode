@@ -53,7 +53,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         static readonly string k_TitleCreationFailed = L10n.Tr("Couldn't create Cloud Behaviour module.");
 
         const string k_ModulesDocumentationUrl =
-            "https://docs.unity3d.com/Packages/com.unity.services.cloudcode@2.8/manual/Authoring/cloud_code_modules.html";
+            "https://docs.unity.com/en-us/cloud-code/modules/how-to-guides/write-modules/unity-editor";
 
         static readonly Dictionary<CloudBehaviourSetupError, CloudBehaviourSetupMessage> k_Messages =
             new Dictionary<CloudBehaviourSetupError, CloudBehaviourSetupMessage>

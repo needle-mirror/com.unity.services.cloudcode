@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Unity.Services.CloudCode
@@ -32,5 +34,14 @@ namespace Unity.Services.CloudCode
         /// </exception>
         /// <exception cref="CloudCodeRateLimitedException">The service returned a rate-limit error.</exception>
         Task WarmInvokerAsync();
+
+        /// <summary>
+        /// Waits between warm attempts on Core's action scheduler, which runs on the main thread from the player
+        /// loop, so it also completes on WebGL, where <see cref="Task.Delay(TimeSpan)"/> never does.
+        /// </summary>
+        /// <param name="delay">How long to wait.</param>
+        /// <param name="token">Cancels the wait, which then ends cancelled.</param>
+        /// <returns>A task that completes once <paramref name="delay"/> has passed.</returns>
+        Task DelayAsync(TimeSpan delay, CancellationToken token);
     }
 }

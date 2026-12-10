@@ -7,7 +7,6 @@ using Unity.Services.CloudCode.Authoring.Editor.Analytics;
 using Unity.Services.CloudCode.Authoring.Editor.Scripts;
 using Unity.Services.CloudCode.Editor.Shared.Infrastructure.IO;
 using UnityEditor;
-using UnityEditor.Compilation;
 using UnityEditorInternal;
 using UnityEngine;
 
@@ -57,7 +56,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         const string k_NewtonsoftAssemblyName = "Newtonsoft.Json.dll";
 
         // Lives in com.unity.services.core, so it is resolved by assembly name rather than a path
-        // inside this package. The generated client binding names IUnityServices.
+        // inside this package. The generated client names IUnityServices.
         const string k_ServicesCoreAssemblyName = "Unity.Services.Core";
 
         [MenuItem("Assets/Create/Services/Cloud Behaviour Script", false, 67)]
@@ -86,7 +85,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         internal void ValidateAndCreateCloudBehaviourModule(string assetPath)
         {
             var directoryPath = Path.GetDirectoryName(assetPath) !;
-            var editActionScriptName = Path.GetFileName(assetPath);
+            var editActionScriptName = CreateCloudCodeModule.RemoveScriptExtension(Path.GetFileName(assetPath));
 
             var asmdefsInDir = Directory.GetFiles(directoryPath, "*.asmdef");
             if (asmdefsInDir.Length > 1)
@@ -114,11 +113,11 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
                     editActionScriptName,
                     assetPath,
                     string.Empty,
-                    (moduleName, cloudScriptName, clientScriptName, cloudAssemblyName, clientAssemblyName) =>
+                    (moduleName, cloudScriptName, cloudAssemblyName, clientAssemblyName) =>
                     {
                         return CreateNewCloudBehaviourModule(
                             directoryPath, moduleName, cloudScriptName,
-                            clientScriptName, cloudAssemblyName, clientAssemblyName);
+                            cloudAssemblyName, clientAssemblyName);
                     });
                 return;
             }
@@ -132,6 +131,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             {
                 if (TryAddCloudBehaviourToModule(associatedModule, editActionScriptName, out var created))
                 {
+                    CreateCloudCodeModule.WarnIfNameSanitized(editActionScriptName, created.CloudScript);
                     CloudCodeCreatedAssetFramer.FrameAfterReload(created.CloudScript);
                 }
             }
@@ -205,11 +205,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             var assetName = Path.GetFileName(assetPath);
             var assetDir = Path.GetDirectoryName(assetPath);
 
-            int lastOccurrenceIndex = assetName.LastIndexOf(fileExtension, StringComparison.Ordinal);
-            if (lastOccurrenceIndex != -1)
-            {
-                assetName = assetName.Remove(lastOccurrenceIndex, fileExtension.Length);
-            }
+            assetName = CreateCloudCodeModule.RemoveScriptExtension(assetName);
 
             var sanitizedAssetName = ClassNameSanitizer.Sanitize(assetName);
 
@@ -220,7 +216,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
 
         internal bool CreateNewCloudBehaviourModule(
             string moduleDirPath, string moduleName, string scriptNameCloud,
-            string scriptNameClient, string assemblyNameCloud, string assemblyNameClient)
+            string assemblyNameCloud, string assemblyNameClient)
         {
             string moduleReferencePath = null;
             string moduleClientPath = null;
@@ -302,7 +298,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
                 createdScriptPathCloud =
                     CreateCloudBehaviourScript(moduleCloudPath, false, k_CloudBehaviourCloudTemplateName, scriptNameCloud, cloudNamespace, writtenFiles);
                 var resolvedCloudClassName = Path.GetFileNameWithoutExtension(createdScriptPathCloud);
-                CreateCloudBehaviourScript(moduleClientPath, true, k_CloudBehaviourClientTemplateName, scriptNameClient, clientNamespace, writtenFiles, cloudNamespace, resolvedCloudClassName);
+                CreateCloudBehaviourScript(moduleClientPath, true, k_CloudBehaviourClientTemplateName, $"{resolvedCloudClassName}Client", clientNamespace, writtenFiles, cloudNamespace, resolvedCloudClassName);
             }
             catch (Exception e)
             {
@@ -556,7 +552,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
                     serverDirectory, false, k_CloudBehaviourCloudTemplateName, editActionScriptName, cloudNamespace, writtenFiles);
                 var resolvedServerClassName = Path.GetFileNameWithoutExtension(createdServerPath);
                 createdClientPath = CreateCloudBehaviourScript(
-                    clientDirectory, true, k_CloudBehaviourClientTemplateName, $"{editActionScriptName}Client", clientNamespace, writtenFiles, cloudNamespace, resolvedServerClassName);
+                    clientDirectory, true, k_CloudBehaviourClientTemplateName, $"{resolvedServerClassName}Client", clientNamespace, writtenFiles, cloudNamespace, resolvedServerClassName);
             }
             catch (Exception e)
             {
@@ -680,8 +676,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             cloudChanged |= AddMissingPrecompiledReference(cloudPath, k_NewtonsoftAssemblyName);
 
             var clientReferences = new List<string> { k_CloudBehavioursRuntimeAsmdefPath };
-            var servicesCorePath =
-                CompilationPipeline.GetAssemblyDefinitionFilePathFromAssemblyName(k_ServicesCoreAssemblyName);
+            var servicesCorePath = ScriptProjects.FindAssemblyDefinitionPath(k_ServicesCoreAssemblyName);
             if (!string.IsNullOrEmpty(servicesCorePath))
                 clientReferences.Add(servicesCorePath);
 

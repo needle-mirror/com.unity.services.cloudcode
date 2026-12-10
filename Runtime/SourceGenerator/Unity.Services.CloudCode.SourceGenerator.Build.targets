@@ -1,0 +1,8 @@
+<Project>
+  <!-- Unity 7000 imports this into every project that references Unity.Services.CloudCode.SourceGenerator. -->
+  <!-- A player build compiles clients from the generated manifests, so they are build-cache inputs here; neither item is copied. -->
+  <ItemGroup Condition="'$(IsEditorTarget)' == 'false'">
+    <Content Include="$(SolutionDir)Library/CloudModules/**/*.g.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <AdditionalFile Include="$(SolutionDir)Library/CloudModules/**/*.g.json" />
+  </ItemGroup>
+</Project>

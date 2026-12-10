@@ -55,8 +55,8 @@
 
                 <!-- Input elements for Client Script Creation -->
                 <ui:VisualElement class="creation-window-column__container">
-                    <ui:TextElement name="client-bindings-label" class="creation-window-input__text" />
-                    <ui:TextElement name="client-bindings-input" class="creation-window-input__text" />
+                    <ui:TextElement name="client-script-label" class="creation-window-input__text" />
+                    <ui:TextElement name="client-script-input" class="creation-window-input__text" />
                 </ui:VisualElement>
 
                 <!-- Input elements for Client Assembly Creation -->

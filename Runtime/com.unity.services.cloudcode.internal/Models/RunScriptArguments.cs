@@ -32,7 +32,7 @@ namespace Unity.Services.CloudCode.Internal.Models
         /// Creates an instance of RunScriptArguments.
         /// </summary>
         /// <param name="@params">Object containing key-value pairs that map on to the parameter definitions for the script. Parameters are required according to the definition. </param>
-        /// <param name="version">The script version to run: `latest`, a version number, or a release ID.</param>
+        /// <param name="version">The script version to run: &#x60;latest&#x60;, a version number, or a release ID.</param>
         [Preserve]
         public RunScriptArguments(object @params, string version = default)
         {
@@ -48,7 +48,7 @@ namespace Unity.Services.CloudCode.Internal.Models
         public IDeserializable Params{ get; }
 
         /// <summary>
-        /// The script version to run: `latest`, a version number, or a release ID.
+        /// The script version to run: &#x60;latest&#x60;, a version number, or a release ID.
         /// </summary>
         [Preserve]
         [DataMember(Name = "version", EmitDefaultValue = false)]
@@ -80,6 +80,12 @@ namespace Unity.Services.CloudCode.Internal.Models
         internal Dictionary<string, string> GetAsQueryParam()
         {
             var dictionary = new Dictionary<string, string>();
+
+            if (Version != null)
+            {
+                var versionStringValue = Version.ToString();
+                dictionary.Add("version", versionStringValue);
+            }
 
             return dictionary;
         }

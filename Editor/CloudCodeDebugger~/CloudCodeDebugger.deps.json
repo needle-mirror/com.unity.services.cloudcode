@@ -296,35 +296,35 @@
           "Microsoft.OpenApi": "1.6.13",
           "Newtonsoft.Json": "13.0.4"
         },
+        "native": {},
         "resources": {},
         "runtime": {
           "CloudCode.Common.dll": {
             "assemblyVersion": "1.0.0.0"
           }
-        },
-        "runtimeTargets": {}
+        }
       },
       "CloudCode.Metrics.Abstractions/1.0.0": {
         "dependencies": {},
+        "native": {},
         "resources": {},
         "runtime": {
           "CloudCode.Metrics.Abstractions.dll": {
             "assemblyVersion": "1.0.0.0"
           }
-        },
-        "runtimeTargets": {}
+        }
       },
       "CloudCode.ScriptRunner.Exceptions/1.0.0": {
         "dependencies": {
           "CloudCode.Common": "1.0.0"
         },
+        "native": {},
         "resources": {},
         "runtime": {
           "CloudCode.ScriptRunner.Exceptions.dll": {
             "assemblyVersion": "1.0.0.0"
           }
-        },
-        "runtimeTargets": {}
+        }
       },
       "CloudCode.ScriptRunner/1.0.0": {
         "dependencies": {
@@ -348,13 +348,13 @@
           "System.IdentityModel.Tokens.Jwt": "8.2.0",
           "System.Reflection.MetadataLoadContext": "10.0.12"
         },
+        "native": {},
         "resources": {},
         "runtime": {
           "CloudCode.ScriptRunner.dll": {
             "assemblyVersion": "1.0.0.0"
           }
-        },
-        "runtimeTargets": {}
+        }
       },
       "CloudCodeDebugger/1.0.0": {
         "dependencies": {
@@ -386,13 +386,13 @@
           "System.IdentityModel.Tokens.Jwt": "8.2.0",
           "System.Memory.Data": "10.0.12"
         },
+        "native": {},
         "resources": {},
         "runtime": {
           "CloudCodeDebugger.dll": {
             "assemblyVersion": "1.0.0.0"
           }
-        },
-        "runtimeTargets": {}
+        }
       },
       "Com.Unity.Services.CloudCode.Apis/0.0.29": {
         "dependencies": {

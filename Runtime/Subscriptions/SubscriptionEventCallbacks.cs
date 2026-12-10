@@ -33,6 +33,12 @@ namespace Unity.Services.CloudCode.Subscriptions
         public event Action<string> Error;
 
         /// <summary>
+        /// Whether this subscriber also receives messages whose type starts with the reserved Cloud Behaviour
+        /// prefix. Only the SDK's own Cloud Behaviour connections set it.
+        /// </summary>
+        internal bool ReceivesBehaviourMessages { get; set; }
+
+        /// <summary>
         /// Invoked when a player MESSAGE event occurs on the subscription channel.
         /// </summary>
         /// <param name="messageReceivedEvent">The payload of the message event.</param>

@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +19,7 @@ using Unity.Services.CloudCode.Authoring.Editor.Deployment.Modules;
 using Unity.Services.CloudCode.Authoring.Editor.Logging;
 using Unity.Services.CloudCode.Authoring.Editor.Modules;
 using Unity.Services.CloudCode.Authoring.Editor.Projects;
+using Unity.Services.CloudCode.Authoring.Editor.Projects.Dotnet;
 using Unity.Services.CloudCode.Authoring.Editor.Projects.Settings;
 using Unity.Services.CloudCode.Editor.Shared.Infrastructure.IO;
 using Unity.Services.Core.Editor;
@@ -64,8 +66,12 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
         // asynchronous, so the fatal line can still be in flight when the exit is observed; without
         // this wait the failure is occasionally reported as having produced no output at all.
         const int k_StartupErrorFlushMs = 2000;
+
+        static readonly Regex k_BindFailurePattern = new Regex(
+            @"Failed to bind to address https?://(?:\[[^\]]*\]|[^\s/:\[\]]+):([0-9]+)", RegexOptions.CultureInvariant);
+
         const string K_ServerPidKey = "LOCAL_CLOUD_CODE_PID";
-        const string K_ServerStatus = "LOCAL_CLOUD_CODE_STATUS";
+        internal const string K_ServerStatus = "LOCAL_CLOUD_CODE_STATUS";
         const string K_ServerFailure = "LOCAL_CLOUD_CODE_FAILURE";
         const string k_ServerNoLogFile = "LOCAL_CLOUD_CODE_NO_LOG_FILE";
         const string K_ServerStartTicksKey = "LOCAL_CLOUD_CODE_START_TICKS";
@@ -112,6 +118,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
         // Handling of Server status and states
         LocalCloudCodeServerStatus m_CurrentServerStatus;
         CancellationTokenSource m_CancellationTokenSource;
+        // Set before a reload, after which the next domain's restore owns the server and its persisted state.
+        internal bool Unloading { get; set; }
         // The start and stop in flight, so a later call can wait for one to settle before it reports.
         Task m_StartTask = Task.CompletedTask;
         Task m_StopTask = Task.CompletedTask;
@@ -252,6 +260,19 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
             EditorApplication.quitting += OnApplicationQuit;
 
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+
+            AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
+        }
+
+        // From Unity 7000 a reload keeps running tasks alive, and they would pin the unloaded scripts in memory.
+        internal void OnBeforeAssemblyReload()
+        {
+            // A stop has cancelled a start that hasn't unwound yet, so finish the stop before the reload stops its handlers.
+            if (!m_StartTask.IsCompleted && m_CancellationTokenSource.IsCancellationRequested)
+                ForceStopLocalServerSafe();
+
+            Unloading = true;
+            CancelBackgroundTasks();
         }
 
         void OnPlayModeStateChanged(PlayModeStateChange state)
@@ -492,8 +513,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
                 if (!await m_DotnetRunner.IsDotnetAvailable())
                 {
                     var tried = string.IsNullOrWhiteSpace(configuredDotnetPath)
-                        ? "'dotnet' from the system PATH"
-                        : $"the configured path '{configuredDotnetPath}' and 'dotnet' from the system PATH";
+                        ? DotnetExecutable.DescribeFallback()
+                        : $"the configured path '{configuredDotnetPath}' and {DotnetExecutable.DescribeFallback()}";
                     throw new Exception($"Could not find a usable .NET SDK. Tried {tried}. " +
                         "Set a valid .NET SDK path at Preferences > Cloud Code > .NET Path. A .NET or ASP.NET Core runtime on its own is not enough.");
                 }
@@ -644,14 +665,10 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
                 ;
                 var port = GetPort();
                 var logDir = ServerLogDirectory;
-                var logReady = TryPrepareServerLogFile(logDir, DateTime.Now, out var logfile, out var logFailure);
+                var logReady = TryPrepareServerLogFile(logDir, DateTime.Now, k_MaxRetainedServerLogs, out var logfile, out var logFailure);
 
                 if (logReady)
                 {
-                    // Each run gets its own log file, kept on disk for post-mortem inspection. Prune the
-                    // oldest so they don't accumulate without bound.
-                    PruneServerLogs(logDir, k_MaxRetainedServerLogs);
-
                     // Tail the server's log file into the Editor console, so log capture survives domain reloads.
                     m_LogTailer.Start(logfile);
                 }
@@ -669,7 +686,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
                     WindowStyle = ProcessWindowStyle.Hidden,
                     CreateNoWindow = true,
                     UseShellExecute = false,
-                    FileName = m_Preferences.DotnetPath,
+                    FileName = DotnetExecutable.Resolve(m_Preferences.DotnetPath),
                     Arguments = $"\"{compiledCloudCodeServerPath}\" run" +
                         $" -p \"{compiledModuleDir}\"" +
                         (logReady ? $" --log-file \"{logfile}\"" : "") +
@@ -721,7 +738,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
                 cancellationToken.ThrowIfCancellationRequested();
 
                 // Perform health checks until the Server is fully running, it dies, or we time out.
-                await AwaitServerReady(process, standardErrorEnd.Task, cancellationToken);
+                await AwaitServerReady(process, port, standardErrorEnd.Task, cancellationToken);
 
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -832,6 +849,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         void ForceStopLocalServerSafe()
         {
+            if (Unloading)
+                return;
+
             try
             {
                 if (!m_CancellationTokenSource.IsCancellationRequested)
@@ -912,6 +932,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         internal void RestoreLocalServer(CancellationToken cancellationToken)
         {
+            Unloading = false;
+
             // Under MPPM this runs deferred, so a start or stop can land after the reload and before it; that
             // operation already owns the server, and the state it set is not a previous session's to restore.
             if (!m_StartTask.IsCompleted || !m_StopTask.IsCompleted)
@@ -1032,7 +1054,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         // The server creates its own log file, so a project folder we can't write to must not block startup:
         // false means launch without --log-file.
-        internal static bool TryPrepareServerLogFile(string logDir, DateTime now, out string logFile, out string failure)
+        internal static bool TryPrepareServerLogFile(string logDir, DateTime now, int maxRetained, out string logFile, out string failure)
         {
             try
             {
@@ -1048,6 +1070,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
                 return false;
             }
 
+            // The server creates this run's log file after this returns, so pruning leaves one slot free for it.
+            PruneServerLogs(logDir, maxRetained - 1);
             logFile = PathUtils.Join(logDir, LocalServerLogReader.ServerLogFileName(now));
             failure = null;
             return true;
@@ -1116,7 +1140,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
         // Waits for the server to answer a health check, but gives up the moment the process dies —
         // otherwise a server that crashed on launch is reported as a refused connection, which says
         // nothing about why it crashed.
-        async Task AwaitServerReady(Process process, Task standardErrorEnd, CancellationToken cancellationToken)
+        async Task AwaitServerReady(Process process, int port, Task standardErrorEnd, CancellationToken cancellationToken)
         {
             if (await AwaitHealthy(m_LocalServerClient, () => process.HasExited, k_StartupTimeout, cancellationToken))
                 return;
@@ -1126,7 +1150,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
             // to reach EOF - bounded, so a pipe that never closes cannot wedge the start -
             // before concluding anything about what it did or didn't write.
             await Task.WhenAny(standardErrorEnd, Task.Delay(k_StartupErrorFlushMs));
-            throw StartupExitFailure(process);
+            throw StartupExitFailure(process, port);
         }
 
         /// <summary>Retries the health check until it answers or <paramref name="timeout"/> passes; false if the process exits first.</summary>
@@ -1142,12 +1166,12 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
             {
                 var finished = await Task.WhenAny(healthCheck, Task.Delay(k_StartupExitPollMs, cancellationToken));
 
-                if (hasExited())
-                    return false;
-
                 // WhenAny completes rather than throws when the poll delay is cancelled, so the
                 // cancellation has to be acted on here or the loop spins.
                 cancellationToken.ThrowIfCancellationRequested();
+
+                if (hasExited())
+                    return false;
 
                 if (finished == healthCheck)
                 {
@@ -1215,9 +1239,15 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
             return $"{summary}\n{detail}";
         }
 
-        Exception StartupExitFailure(Process process)
+        Exception StartupExitFailure(Process process, int port)
         {
             var message = BuildStartupExitMessage(process);
+            if (IndicatesBindFailure(message, port))
+            {
+                m_Logger.LogVerbose(message);
+                return new PortInUseException(LocalServerPort.InUseMessage(port));
+            }
+
             return IndicatesPortConflict(message) ? new PortInUseException(message) : new Exception(message);
         }
 
@@ -1227,6 +1257,18 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
         internal static bool IndicatesPortConflict(string message)
         {
             return message.IndexOf("already in use", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        internal static bool IndicatesBindFailure(string message, int port)
+        {
+            foreach (Match match in k_BindFailurePattern.Matches(message))
+            {
+                if (int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var boundPort)
+                    && boundPort == port)
+                    return true;
+            }
+
+            return false;
         }
 
         static int? TryGetExitCode(Process process)
@@ -1244,6 +1286,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         internal void SetAndTrackServerPid(int value)
         {
+            if (Unloading)
+                return;
             SessionState.SetInt(K_ServerPidKey, value);
             EditorPrefs.SetInt(CloudCodeInitializer.k_LocalServerPidPrefsKey, value);
             m_CurrentServerPid = value;
@@ -1255,6 +1299,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         internal void SetAndTrackServerStartTicks(long value)
         {
+            if (Unloading)
+                return;
             SessionState.SetString(K_ServerStartTicksKey, value.ToString(CultureInfo.InvariantCulture));
             m_CurrentServerStartTicks = value;
         }
@@ -1276,6 +1322,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         internal void SetAndTrackServerModulesRoot(int pid, long startTicks, string value)
         {
+            if (Unloading)
+                return;
             if (value == null)
                 SessionState.EraseString(k_ServerModulesRootKey);
             else
@@ -1300,6 +1348,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         internal void SetAndTrackServerStatus(LocalCloudCodeServerStatus value)
         {
+            if (Unloading)
+                return;
             var previous = m_CurrentServerStatus;
 
             SessionState.SetString(K_ServerStatus, value.ToString());
@@ -1344,6 +1394,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         internal void SetAndTrackServerFailure(string value, string errorCode = null, string errorData = null)
         {
+            if (Unloading)
+                return;
             SessionState.SetString(K_ServerFailure, value ?? string.Empty);
             m_LastKnownFailure = value;
             m_LastFailureErrorCode = errorCode;

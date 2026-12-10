@@ -62,9 +62,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules
             var names = new HashSet<string>();
             CollectAssemblyNames(assemblyDefinitionAsset, names);
 
-            var projectCompiled = new HashSet<string>(CompilationPipeline.GetAssemblies()
-                .Where(IsProjectCompiled)
-                .Select(assembly => assembly.name.ToLowerInvariant()));
+            var projectCompiled = new HashSet<string>(ScriptProjects.Editor()
+                .Where(project => IsProjectCompiled(project.SourceFiles))
+                .Select(project => project.Name.ToLowerInvariant()));
 
             var assemblyPaths = CloudCodeModuleDeployCommand.BuildAssemblyPathCache();
             return names
@@ -80,8 +80,10 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules
             var names = new HashSet<string>();
             CollectAssemblyNames(assemblyDefinitionAsset, names);
 
+#pragma warning disable CS0618 // ProjectInfo does not expose compiler options
             var settings = CompilationPipeline.GetAssemblies()
-                .Where(assembly => IsProjectCompiled(assembly) && names.Contains(assembly.name.ToLowerInvariant()))
+#pragma warning restore CS0618
+                .Where(assembly => IsProjectCompiled(assembly.sourceFiles) && names.Contains(assembly.name.ToLowerInvariant()))
                 .Select(assembly => DescribeCompilation(assembly.name, assembly.defines, assembly.compilerOptions))
                 .OrderBy(setting => setting, StringComparer.Ordinal);
             return string.Join("\n", settings);
@@ -95,9 +97,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules
                 $"{options.CodeOptimization}|{options.AllowUnsafeCode}|{string.Join(" ", arguments)}";
         }
 
-        static bool IsProjectCompiled(UnityEditor.Compilation.Assembly assembly)
+        static bool IsProjectCompiled(IEnumerable<string> sourceFiles)
         {
-            return assembly.sourceFiles.Any(file => file.StartsWith(AssetsRoot, StringComparison.Ordinal));
+            return sourceFiles.Any(file => file.StartsWith(AssetsRoot, StringComparison.Ordinal));
         }
 
         /// <summary>
@@ -156,7 +158,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules
 
         static AssemblyDefinitionAsset FindAssemblyDefinitionByName(string assemblyName)
         {
-            var path = CompilationPipeline.GetAssemblyDefinitionFilePathFromAssemblyName(assemblyName);
+            var path = ScriptProjects.FindAssemblyDefinitionPath(assemblyName);
             return string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<AssemblyDefinitionAsset>(path);
         }
     }

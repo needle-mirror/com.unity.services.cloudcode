@@ -12,6 +12,7 @@ using Unity.Services.CloudCode.Internal.Http;
 using Unity.Services.Core.Configuration.Internal;
 using Unity.Services.Core.Device.Internal;
 using Unity.Services.Core.Internal;
+using Unity.Services.Core.Scheduler.Internal;
 using Unity.Services.Wire.Internal;
 using UnityEngine;
 
@@ -62,6 +63,7 @@ namespace Unity.Services.CloudCode
                 .DependsOn<IInstallationId>()
                 .DependsOn<IProjectConfiguration>()
                 .DependsOn<IExternalUserId>()
+                .DependsOn<IActionScheduler>()
                 .OptionallyDependsOn<IWire>()
                 .OptionallyDependsOn<IWireFactory>();
         }
@@ -99,7 +101,8 @@ namespace Unity.Services.CloudCode
 
             var service = new CloudCodeInternal(wire, cloudProjectId, cloudCodeApiClient, playerId, accessToken, localDebugPortOrNull != null);
             registry.RegisterService<ICloudCodeService>(service);
-            registry.RegisterService<ICloudCodeWarmup>(new CloudCodeWarmup(cloudProjectId, cloudCodeApiClient, playerId, accessToken));
+            registry.RegisterService<ICloudCodeWarmup>(new CloudCodeWarmup(cloudProjectId, cloudCodeApiClient, playerId, accessToken,
+                registry.GetServiceComponent<IActionScheduler>()));
             return service;
         }
 

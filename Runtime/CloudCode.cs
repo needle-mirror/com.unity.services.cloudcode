@@ -127,12 +127,19 @@ namespace Unity.Services.CloudCode
             return DeserializeOutput<TResult>(result.Result?.Output);
         }
 
+        // A module result is read from the body rather than Output, which holds every fractional number as a
+        // double, so a decimal result keeps all its digits.
         static TResult DeserializeOutput<TResult>(Response<RunModuleResponse> result)
         {
-            return DeserializeOutput<TResult>(result.Result?.Output);
+            return DeserializeOutput(result.Result?.Output, () => ReadModuleOutput<TResult>(result.Data));
         }
 
         static TResult DeserializeOutput<TResult>(IDeserializable output)
+        {
+            return DeserializeOutput(output, () => output.GetAs<TResult>(k_OutputSettings));
+        }
+
+        static TResult DeserializeOutput<TResult>(IDeserializable output, Func<TResult> read)
         {
             // A function returning null still has an output; only an empty or "null" body has none.
             if (output == null)
@@ -143,13 +150,46 @@ namespace Unity.Services.CloudCode
 
             try
             {
-                return output.GetAs<TResult>(k_OutputSettings);
+                return read();
             }
             catch (DeserializationException e)
             {
                 throw new CloudCodeException(CloudCodeExceptionReason.DeserializationFailed, CommonErrorCodes.Unknown,
                     $"The Cloud Code result could not be deserialized into {typeof(TResult).Name}: {e.Message}", e);
             }
+        }
+
+        // k_OutputSettings as JsonObject.GetAs maps them, so module and script results read alike.
+        static readonly Newtonsoft.Json.JsonSerializerSettings k_ModuleOutputSettings = new Newtonsoft.Json.JsonSerializerSettings
+        {
+            MissingMemberHandling = k_OutputSettings.MissingMemberHandling == MissingMemberHandling.Error
+                ? Newtonsoft.Json.MissingMemberHandling.Error
+                : Newtonsoft.Json.MissingMemberHandling.Ignore
+        };
+
+        // Reads as JsonObject.GetAs does, with the same settings and failures, but from the text.
+        static TResult ReadModuleOutput<TResult>(byte[] body)
+        {
+            try
+            {
+                return IsolatedJsonConvert.DeserializeObject<ModuleOutput<TResult>>(Encoding.UTF8.GetString(body), k_ModuleOutputSettings).Output;
+            }
+            catch (Newtonsoft.Json.JsonSerializationException e)
+            {
+                throw new DeserializationException(e.Message);
+            }
+            catch (Exception)
+            {
+                throw new DeserializationException("Unable to deserialize object.");
+            }
+        }
+
+        [UnityEngine.Scripting.Preserve]
+        sealed class ModuleOutput<T>
+        {
+            [UnityEngine.Scripting.Preserve]
+            [Newtonsoft.Json.JsonProperty("output")]
+            public T Output { get; set; }
         }
 
         async Task<Response<RunScriptResponse>> GetRunScriptResponse(string function, Dictionary<string, object> args, string version)
@@ -207,7 +247,6 @@ namespace Unity.Services.CloudCode
         {
             var cloudCodeException = CreateException(e.Response.IsNetworkError, e.Response.StatusCode,
                 ErrorCodeOf(e.Response, bodyErrorCode), e.Message, e);
-            Debug.LogError(cloudCodeException.Message);
 #if UNITY_EDITOR
             if (module != null
                 && m_TargetsLocalServer

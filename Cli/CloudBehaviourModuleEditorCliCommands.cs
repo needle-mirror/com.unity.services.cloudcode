@@ -9,12 +9,11 @@ namespace Unity.Services.CloudCode.Cli
 {
     /// <summary>
     /// Pipeline CLI command that authors a Cloud Behaviour inside an existing Cloud Code module: the
-    /// <c>CloudBehaviour</c>-derived cloud script and its <c>[CloudBehaviour(typeof(...))]</c> client
-    /// bindings, the same pair the <c>Assets &gt; Create &gt; Services &gt; Cloud Behaviour Script</c>
+    /// <c>CloudBehaviour</c>-derived cloud script and its <c>[CloudBehaviourClient(typeof(...))]</c> client
+    /// class, the same pair the <c>Assets &gt; Create &gt; Services &gt; Cloud Behaviour Script</c>
     /// menu adds to a module that already exists. Create the module first with
     /// <c>services.cloudcode create_module</c>.
-    /// Only compiled when the <c>com.unity.pipeline</c> package is present AND Cloud Behaviours are
-    /// enabled (the same defines that gate <see cref="CreateCloudBehaviourModule"/>).
+    /// Only compiled when the <c>com.unity.pipeline</c> package is present, on Unity 6000.7 or newer.
     /// </summary>
     /// <remarks>
     /// Creating the scripts triggers a script recompilation / domain reload: this command returns the
@@ -24,12 +23,12 @@ namespace Unity.Services.CloudCode.Cli
     static class CloudBehaviourModuleEditorCliCommands
     {
         [CliGroupCommand(CloudCodeCliConstants.Group,
-            "Create a Cloud Behaviour (cloud script plus its client bindings) in an existing Cloud Code " +
+            "Create a Cloud Behaviour (cloud script plus its client script) in an existing Cloud Code " +
             "module, named by the project-relative path to its .ccmu asset. Adds the Cloud Behaviour " +
             "assembly references to the module if it does not have them yet",
             Name = "create_cloudbehaviour")]
         public static CreatedCloudBehaviourDto CreateCloudBehaviour(
-            [CliArg("behaviour-name", "Class name for the CloudBehaviour cloud script — the client bindings are named <behaviour-name>Client", Required = true)] string behaviourName,
+            [CliArg("behaviour-name", "Class name for the Cloud Behaviour cloud script — the client script is named <behaviour-name>Client", Required = true)] string behaviourName,
             [CliArg("module-path", "Project-relative path to the existing module's .ccmu asset, e.g. Assets/MyModule/MyModule.ccmu. Not a path for the new script: that is derived from the module.", Required = true)] string modulePath)
         {
             behaviourName = CliAssetPaths.SanitizeName(behaviourName);

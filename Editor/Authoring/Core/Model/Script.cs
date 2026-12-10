@@ -23,12 +23,13 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Core.Model
         public string Body { get; set; }
         public List<CloudCodeParameter> Parameters { get; internal set; }
 
-        string IDeploymentItem.Name => Name.ToString() ?? (m_Path != null ? ScriptName.FromPath(m_Path).ToString() : string.Empty);
+        string IDeploymentItem.Name => Name.ToString() ?? string.Empty;
         public event PropertyChangedEventHandler PropertyChanged;
 
+        // A domain reload restores m_Path but not m_Name, which Unity cannot serialize.
         public ScriptName Name
         {
-            get => m_Name;
+            get => m_Name.ToString() == null ? ScriptName.FromPath(m_Path) : m_Name;
             set => SetField(ref m_Name, value);
         }
 

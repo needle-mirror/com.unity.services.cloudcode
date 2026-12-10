@@ -58,7 +58,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.Bindings
             if (!moduleItemsList.Any())
             {
                 m_Logger.LogInfo("No Cloud Code Module Reference file was found in the project." +
-                    " To create one right-click in the Project window, then select Create > Services > Cloud Code C# Module Reference.");
+                    " To create one right-click in the Project window, then select Create > Services > Legacy > Cloud Code C# Module Reference.");
                 return new List<CloudCodeModuleReferenceBindingsGenerationResult>();
             }
 

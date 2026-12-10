@@ -10,7 +10,7 @@ namespace Unity.Services.CloudBehaviours
     /// </summary>
     /// <remarks>
     /// The common shape shared by the player-scoped and session-scoped providers. It describes that
-    /// shared lifecycle; generated bindings hold their provider by its concrete type rather than
+    /// shared lifecycle; generated client code holds its provider by the concrete type rather than
     /// through this interface.
     /// </remarks>
     internal interface ICloudCodeScopeProvider

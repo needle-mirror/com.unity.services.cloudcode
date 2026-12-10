@@ -12,7 +12,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Debugger
 
         internal static string InUseMessage(int port)
         {
-            return $"Port {port} is in use. Set a different port in the Cloud Code Local Server Settings asset.";
+            return $"Port {port} is in use. Set a different port in Project Settings > Services > Cloud Code > Local Debugging.";
         }
 
         internal static async Task<bool> IsLoopbackListeningAsync(int port, CancellationToken cancellationToken)

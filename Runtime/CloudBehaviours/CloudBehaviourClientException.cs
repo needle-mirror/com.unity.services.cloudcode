@@ -25,7 +25,7 @@ namespace Unity.Services.CloudBehaviours
 
         /// <summary>
         /// The multiplayer service reported more than one active session while
-        /// <c>MultiplayerScopeProvider</c> was enabled without being told which to follow, and it cannot
+        /// <c>MultiplayerSessionScopeProvider</c> was enabled without being told which to follow, and it cannot
         /// choose between them. Enable it with a specific session, session type, observer or
         /// <c>MultiplayerSession</c> asset instead.
         /// </summary>
@@ -36,11 +36,11 @@ namespace Unity.Services.CloudBehaviours
         /// stopped before announcing the scope. Its synchronized fields still hold their previous or
         /// default values. Call <c>EnableClient()</c>, from outside the handler, to try again.
         /// </summary>
-        HydrationFailedOnConnect = 4,
+        FetchStateFailedOnConnect = 4,
 
         /// <summary>
         /// The project's Cloud Code invoker could not be started when a generated client's scope
-        /// resolved, so no call could run and the client stopped before hydrating. Call
+        /// resolved, so no call could run and the client stopped before fetching the state. Call
         /// <c>EnableClient()</c>, from outside the handler, to ask for another warm-up.
         /// </summary>
         InvokerUnavailable = 5,
@@ -56,14 +56,14 @@ namespace Unity.Services.CloudBehaviours
         /// <summary>
         /// A generated client's subscription reconnected, but the client could not fetch the server state
         /// that changed while it was down. Raised through <c>Error</c>: the client stays connected, and its
-        /// synchronized fields keep their earlier values until the next message, call or <c>Hydrate()</c>.
+        /// synchronized fields keep their earlier values until the next message, call or <c>FetchStateAsync()</c>.
         /// </summary>
-        HydrationFailedOnReconnect = 7
+        FetchStateFailedOnReconnect = 7
     }
 
     /// <summary>
     /// Reports a Cloud Behaviour failure through an event rather than by throwing. The event says whether the
-    /// client stopped: <c>Failed</c> on a scope provider or its player connection and <c>Fatal</c> on a generated
+    /// client stopped: <c>Failed</c> on a scope provider and on a generated
     /// client mean it did; <c>Error</c> on a generated client means it carries on.
     /// </summary>
     /// <remarks>
@@ -106,13 +106,13 @@ namespace Unity.Services.CloudBehaviours
                     "The subscription channel was closed by the service.",
                 CloudBehaviourClientExceptionReason.AmbiguousSessions =>
                     "More than one active session was found; only one is supported.",
-                CloudBehaviourClientExceptionReason.HydrationFailedOnConnect =>
+                CloudBehaviourClientExceptionReason.FetchStateFailedOnConnect =>
                     "The current server state could not be fetched when the scope resolved.",
                 CloudBehaviourClientExceptionReason.InvokerUnavailable =>
                     "The project's Cloud Code invoker could not be started when the scope resolved.",
                 CloudBehaviourClientExceptionReason.MessageError =>
                     "A message from the behaviour could not be read or applied.",
-                CloudBehaviourClientExceptionReason.HydrationFailedOnReconnect =>
+                CloudBehaviourClientExceptionReason.FetchStateFailedOnReconnect =>
                     "The current server state could not be fetched after the subscription reconnected.",
                 _ => "An unknown cloud behaviour failure occurred.",
             };

@@ -17,7 +17,7 @@ namespace Unity.Services.CloudBehaviours
     ///     </para>
     ///
     ///     <para>
-    ///     An <see cref="Access.Service"/> endpoint has no method on the generated client binding,
+    ///     An <see cref="Access.Service"/> endpoint has no method on the generated client code,
     ///     since clients cannot call it. Behaviours still reach it through the generated
     ///     <c>I{Behaviour}</c> interface, for timers and cross-scope calls.
     ///     </para>

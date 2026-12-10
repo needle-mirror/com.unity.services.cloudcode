@@ -17,7 +17,7 @@ namespace Unity.Services.CloudBehaviours
     /// <see cref="IsSignedIn"/> lags authentication by the round trip that opens the channel.
     /// Nothing happens until <see cref="Enable"/> is called.
     /// </remarks>
-    public sealed class PlayerConnection
+    internal sealed class PlayerConnection
     {
         /// <summary>
         /// Raised with the player's id once that player is authenticated <b>and</b> their message
@@ -117,11 +117,12 @@ namespace Unity.Services.CloudBehaviours
         /// Starts tracking authentication, opening a subscription for whoever is signed in now or signs
         /// in later. Defers until services finish initializing if they have not yet. Calling this on an
         /// already-enabled connection does nothing. This is also the recovery path after
-        /// <see cref="Failed"/>, which leaves the connection disabled.
+        /// <see cref="Failed"/>, which leaves the connection disabled. Logs a warning and does nothing when
+        /// no services registry is available, such as after scripts recompile in Play Mode.
         /// </summary>
         public void Enable()
         {
-            if (m_Enabled)
+            if (m_Enabled || WarnIfServicesUnavailable())
                 return;
 
             m_Enabled = true;
@@ -134,6 +135,16 @@ namespace Unity.Services.CloudBehaviours
             {
                 Services.Initialized += OnServicesInitialized;
             }
+        }
+
+        // UnityServices.Instance is only created at startup, so it is gone after scripts recompile in Play Mode.
+        internal bool WarnIfServicesUnavailable()
+        {
+            if (Services != null)
+                return false;
+
+            Debug.LogWarning("[PlayerConnection] Unity Services are unavailable, so this connection stays disabled. If scripts recompiled during Play Mode, exit and enter Play Mode again.");
+            return true;
         }
 
         void OnServicesInitialized()
@@ -157,7 +168,8 @@ namespace Unity.Services.CloudBehaviours
             {
                 StopMessageCallbacksAndClearLoginState();
 
-                var subscription = await CloudCodeService.SubscribeToPlayerMessagesAsync();
+                var subscription = await CloudCodeService.SubscribeToPlayerMessagesAsync(
+                    new SubscriptionEventCallbacks { ReceivesBehaviourMessages = true });
 
                 // A Disable/SignOut/newer SignIn during the await supersedes this sign-in.
                 // We acquired a reference via Subscribe above; release it since we won't adopt it.

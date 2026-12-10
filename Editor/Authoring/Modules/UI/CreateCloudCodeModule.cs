@@ -3,12 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Unity.Services.CloudCode.Authoring.Editor.Analytics;
 using Unity.Services.CloudCode.Authoring.Editor.Scripts;
 using Unity.Services.CloudCode.Editor.Shared.Infrastructure.IO;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using SharedLogger = Unity.Services.CloudCode.Editor.Shared.Logging.Logger;
 
 #if UNITY_6000_4_OR_NEWER
 using BaseClass = UnityEditor.ProjectWindowCallback.AssetCreationEndAction;
@@ -80,12 +82,22 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         internal void ValidateAndCreateCloudCodeModule(string assetPath)
         {
             var directoryPath = Path.GetDirectoryName(assetPath) !;
-            var editActionScriptName = Path.GetFileName(assetPath);
+            var editActionScriptName = RemoveScriptExtension(Path.GetFileName(assetPath));
 
             var asmdefsInDir = Directory.GetFiles(directoryPath, "*.asmdef");
+            if (asmdefsInDir.Length > 1)
+            {
+                ShowErrorDialog(CloudCodeSetupError.MultipleAsmdefs);
+                return;
+            }
             if (asmdefsInDir.Length == 1 && AsmdefJsonData.IsUnreadable(asmdefsInDir[0]))
             {
                 ShowErrorDialog(CloudCodeSetupError.ModuleAsmdefCorrupted);
+                return;
+            }
+            if (asmdefsInDir.Length == 1 && !DirectoryHasCloudCodeAsmdef(directoryPath))
+            {
+                ShowErrorDialog(CloudCodeSetupError.AsmdefNotPartOfModule);
                 return;
             }
 
@@ -95,15 +107,16 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
                 editActionScriptName = GetUniqueSanitizedName(assetPath, ".cs");
                 assetPath = PathUtils.Join(directoryPath, editActionScriptName);
                 CreateCloudCodeModuleWindow.Show(editActionScriptName, assetPath, string.Empty,
-                    (moduleName, cloudScriptName, clientScriptName, cloudAssemblyName, clientAssemblyName) =>
+                    (moduleName, cloudScriptName, cloudAssemblyName, clientAssemblyName) =>
                     {
                         return CreateNewCloudCodeModule(directoryPath, moduleName, cloudScriptName,
-                            clientScriptName, cloudAssemblyName, clientAssemblyName);
+                            cloudAssemblyName, clientAssemblyName);
                     });
                 return;
             }
 
-            TryAddScriptToExistingModule(directoryPath, editActionScriptName, out _);
+            if (TryAddScriptToExistingModule(directoryPath, editActionScriptName, out var scripts))
+                WarnIfNameSanitized(editActionScriptName, scripts.CloudScript);
         }
 
         /// <summary>
@@ -227,15 +240,36 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             return false;
         }
 
+        // Case-insensitive: users type the extension in any case, and .CS is still a C# file.
+        internal static string RemoveScriptExtension(string scriptName)
+        {
+            const string extension = ".cs";
+            return scriptName.Length > extension.Length
+                && scriptName.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
+                ? scriptName.Substring(0, scriptName.Length - extension.Length)
+                : scriptName;
+        }
+
+        // Adding to a module skips the creation window, so a changed name is otherwise never shown.
+        internal static void WarnIfNameSanitized(string typedName, string createdScriptPath)
+        {
+            // The sanitizer normalizes to NFC, which alone must not count as a change.
+            if (ClassNameSanitizer.Sanitize(typedName) == typedName.Normalize(NormalizationForm.FormC))
+                return;
+
+            SharedLogger.LogWarning(NameSanitizedWarning(typedName, Path.GetFileNameWithoutExtension(createdScriptPath)));
+        }
+
+        internal static string NameSanitizedWarning(string typedName, string createdName)
+            => $"Script name \"{typedName}\" contains characters that aren't allowed in a class name, "
+            + $"so it was created as \"{createdName}\".";
+
         string GetUniqueSanitizedName(string assetPath, string fileExtension)
         {
             var assetName = Path.GetFileName(assetPath);
             var assetDir = Path.GetDirectoryName(assetPath);
 
-            // If the name includes a file Extension, emulate Editor behavior and remove.
-            int lastOccurrenceIndex = assetName.LastIndexOf(fileExtension, StringComparison.Ordinal);
-            if (lastOccurrenceIndex != -1)
-                assetName =  assetName.Remove(lastOccurrenceIndex, fileExtension.Length);
+            assetName = RemoveScriptExtension(assetName);
 
             var sanitizedAssetName = ClassNameSanitizer.Sanitize(assetName);
 
@@ -251,7 +285,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
         /// such a module has nothing to deploy until one is added.
         /// </summary>
         internal bool CreateNewCloudCodeModule(string moduleDirPath, string moduleName, string scriptNameCloud,
-            string scriptNameClient, string assemblyNameCloud, string assemblyNameClient, bool createScripts = true)
+            string assemblyNameCloud, string assemblyNameClient, bool createScripts = true)
         {
             string modulePath = null;
             string moduleClientPath = null;
@@ -342,7 +376,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
                     var fullAssetPathCloud = PathUtils.Join(moduleCloudPath, $"{scriptNameCloud}.cs");
                     var sanitizedNameCloud = GetUniqueSanitizedName(fullAssetPathCloud, ".cs");
 
-                    var fullAssetPathClient = PathUtils.Join(moduleClientPath, $"{scriptNameClient}.cs");
+                    var fullAssetPathClient = PathUtils.Join(moduleClientPath, $"{sanitizedNameCloud}Client.cs");
                     var sanitizedNameClient = GetUniqueSanitizedName(fullAssetPathClient, ".cs");
 
                     var sanitizedNamespace = NamespaceSanitizer.Sanitize(asmdefCloud.name);
@@ -589,7 +623,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
             }
             catch (Exception e)
             {
-                Debug.LogError($"An error occured while creating a Cloud Code Script {e.Message}");
+                Debug.LogError($"An error occurred while creating a Cloud Code Script {e.Message}");
 
                 // Attempt rollback, ensure none of the assets created persist.
                 foreach (var path in writtenFiles)

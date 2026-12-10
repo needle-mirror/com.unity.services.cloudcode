@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Unity.Services.Authentication.Internal;
 using Unity.Services.CloudCode.Internal;
@@ -9,18 +10,20 @@ using Unity.Services.CloudCode.Internal.Http;
 using Unity.Services.CloudCode.Internal.Models;
 using Unity.Services.Core;
 using Unity.Services.Core.Configuration.Internal;
+using Unity.Services.Core.Scheduler.Internal;
 
 namespace Unity.Services.CloudCode
 {
     /// <summary>
-    /// Makes one request to the Cloud Code warm route with the HTTP client's own retries turned off.
-    /// <see cref="ModuleHostWarmup"/> owns the retry policy, backoff and cancellation, so every failure has to
-    /// surface here as it happens rather than being absorbed by the transport.
+    /// Makes one request to the Cloud Code warm route with the HTTP client's own retries turned off, and waits
+    /// between attempts on Core's action scheduler. <see cref="ModuleHostWarmup"/> owns the retry policy, backoff
+    /// and cancellation, so every failure has to surface here as it happens rather than being absorbed by the
+    /// transport.
     /// </summary>
     /// <remarks>
     /// Separate from <see cref="ModuleHostWarmup"/> because that class is public and constructed by user code,
-    /// often before services exist, while this one needs the API client, project id, player id and access
-    /// token, all internal components that only exist once Core has initialized. <see cref="CloudCodeInitializer"/>
+    /// often before services exist, while this one needs the API client, project id, player id, access
+    /// token and action scheduler, all internal components that only exist once Core has initialized. <see cref="CloudCodeInitializer"/>
     /// builds one alongside the service and registers it under <see cref="ICloudCodeWarmup"/>; the warm-up
     /// resolves it from the registry at sign-in. Separate from <see cref="CloudCodeInternal"/> so the service
     /// class carries no warm-specific code and its public contract stays free of a member that ignores the
@@ -32,14 +35,28 @@ namespace Unity.Services.CloudCode
         readonly ICloudProjectId m_CloudProjectId;
         readonly IPlayerId m_PlayerId;
         readonly IAccessToken m_AccessToken;
+        readonly IActionScheduler m_Scheduler;
 
         internal CloudCodeWarmup(ICloudProjectId cloudProjectId, ICloudCodeApiClient apiClient, IPlayerId playerId,
-                                 IAccessToken accessToken)
+                                 IAccessToken accessToken, IActionScheduler scheduler)
         {
             m_CloudProjectId = cloudProjectId;
             m_ApiClient = apiClient;
             m_PlayerId = playerId;
             m_AccessToken = accessToken;
+            m_Scheduler = scheduler;
+        }
+
+        public async Task DelayAsync(TimeSpan delay, CancellationToken token)
+        {
+            var completion = new TaskCompletionSource<bool>();
+            var actionId = m_Scheduler.ScheduleAction(() => completion.TrySetResult(true), delay.TotalSeconds);
+            using var registration = token.Register(() =>
+            {
+                m_Scheduler.CancelAction(actionId);
+                completion.TrySetCanceled(token);
+            });
+            await completion.Task;
         }
 
         public async Task WarmInvokerAsync()

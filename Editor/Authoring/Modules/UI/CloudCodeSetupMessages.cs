@@ -54,7 +54,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Modules.UI
 
         // Starting-point copy for design to refine. Per-condition anchors can be added later.
         const string k_ModulesDocumentationUrl =
-            "https://docs.unity.com/en-us/cloud-code/3.0.0/modules/how-to-guides/write-modules/unity-editor";
+            "https://docs.unity.com/en-us/cloud-code/modules/how-to-guides/write-modules/unity-editor";
 
         static readonly Dictionary<CloudCodeSetupError, CloudCodeSetupMessage> k_Messages =
             new Dictionary<CloudCodeSetupError, CloudCodeSetupMessage>

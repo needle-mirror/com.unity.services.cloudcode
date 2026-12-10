@@ -27,6 +27,11 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Parameters
         static readonly string k_FailedToParseParameterTypeMessageFormat = L10n.Tr("Impossible to convert '{0}' to enum. Possible values are: {1}.");
         static string paramTypePossibleValues => string.Join(", ", Enum.GetNames(typeof(ParameterType)));
 
+        internal static readonly TimeSpan k_Timeout = TimeSpan.FromSeconds(30);
+
+        internal static string TimeoutMessage(TimeSpan timeout) =>
+            $"Reading the in-script parameters took longer than {timeout.TotalSeconds:0} seconds.";
+
         readonly INodeJsRunner m_ScriptRunner;
         readonly ILogger m_Logger;
         readonly IScriptBundler m_Bundler;

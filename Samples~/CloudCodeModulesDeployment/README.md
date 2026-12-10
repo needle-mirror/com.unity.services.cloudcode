@@ -1,6 +1,6 @@
 # Cloud Code Modules
 
-This sample shows how to write a Cloud Code Module in C# in the Unity Editor, deploy it, and call it from a scene through generated client bindings. It covers two things most games need from a backend: state that persists per player, and work that runs later on a timer.
+This sample shows how to write a Cloud Code Module in C# in the Unity Editor, deploy it, and call it from a scene through a generated client script. It covers two things most games need from a backend: state that persists per player, and work that runs later on a timer.
 
 A module is server-side C# that Cloud Code runs for you. The game calls its functions on behalf of a signed-in player; players cannot see or change the code.
 
@@ -15,7 +15,7 @@ A module is server-side C# that Cloud Code runs for you. The game calls its func
 | --- | --- |
 | `CloudCode/Cloud/HelloSample.cs` | The module. Runs on Cloud Code. |
 | `CloudCode/Client/HelloSampleClient.cs` | Empty partial class the source generator fills with one typed method per module function. Do not edit. |
-| `CloudCode/HelloSample.ccmu` | The deployable asset the Deployment window uploads. |
+| `CloudCode/HelloSample.ccmu` | The Cloud Code Module (Unity), `.ccmu`, authored directly in Unity rather than in a separate C# solution. The Deployment window uploads it. |
 | `CloudCodeModulesHello.cs` | The scene script. Signs in, then calls the module. |
 
 The module and the client are separate assemblies on purpose: the module must only contain code that can run on Cloud Code, so it has no engine references.
@@ -56,9 +56,9 @@ Edit `HelloSample.cs`, deploy again, and play. The generator updates `HelloSampl
 
 ## Learn more
 
-- [Cloud Code Modules manual](https://docs.unity.com/en-us/cloud-code/3.0.0/modules/overview)
-- [Stateful Cloud Code and scopes](https://docs.unity.com/en-us/cloud-code/3.0.0/modules/stateful-cloud-code)
-- [State serialization](https://docs.unity.com/en-us/cloud-code/3.0.0/modules/stateful-cloud-code/state-serialization)
+- [Cloud Code Modules manual](https://docs.unity.com/en-us/cloud-code/modules/overview)
+- [Stateful Cloud Code and scopes](https://docs.unity.com/en-us/cloud-code/modules/stateful-cloud-code)
+- [State serialization](https://docs.unity.com/en-us/cloud-code/modules/stateful-cloud-code/state-serialization)
 
 ## Troubleshooting
 

@@ -6,7 +6,6 @@ namespace Unity.Services.CloudCode.Authoring.Editor.UI
     class InScriptParamsUIHandler
     {
         internal static readonly string k_UsingInScript = L10n.Tr("In-Script parameters have been detected. Editor parameters are read only.");
-        internal static readonly string k_InScriptWithoutProject = L10n.Tr("This script has been imported using In-Script parameters but the project is not initialized correctly. Please re-initialize the project for parameters to update correctly.");
 
         IEditorGUIUtils m_EditorGUI;
 
@@ -15,14 +14,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.UI
             m_EditorGUI = editorGUI;
         }
 
-        public void Handle(SerializedProperty parameters, ParameterSource source, bool isProjectInitialized)
+        public void Handle(SerializedProperty parameters, ParameterSource source)
         {
-            if (!isProjectInitialized && source == ParameterSource.InScript)
-            {
-                m_EditorGUI.HelpBox(k_InScriptWithoutProject, MessageType.Warning);
-            }
-
-            var isDisabled = source == ParameterSource.InScript && isProjectInitialized;
+            var isDisabled = source == ParameterSource.InScript;
             if (isDisabled)
             {
                 m_EditorGUI.HelpBox(k_UsingInScript, MessageType.Info);

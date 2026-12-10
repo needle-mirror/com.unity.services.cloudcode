@@ -11,7 +11,7 @@ namespace Unity.Services.CloudBehaviours
     /// <remarks>
     /// <para>
     /// A player-scoped cloud behaviour holds one server-side state instance per player, and every call
-    /// must name which instance it targets — generated bindings do this by passing a
+    /// must name which instance it targets — generated client code does this by passing a
     /// <c>CloudCodeScope(ScopeType.Player, playerId)</c> with each request. This provider derives that
     /// scope from the signed-in player and keeps it current, so game code can bind to
     /// <see cref="Scope"/> and <see cref="ScopeChanged"/> rather than tracking player ids and sign-in
@@ -19,7 +19,7 @@ namespace Unity.Services.CloudBehaviours
     /// </para>
     /// <para>
     /// <see cref="Scope"/> is <c>null</c> whenever the player this provider tracks is not signed in.
-    /// The provider wraps its own <see cref="PlayerConnection"/>, so a scope appears only once that
+    /// The provider keeps its own player-message connection, so a scope appears only once that
     /// player's message subscription is open, and the same connection feeds
     /// <see cref="MessageReceived"/>. Nothing happens until one of the <c>Enable</c> overloads is
     /// called.
@@ -53,8 +53,10 @@ namespace Unity.Services.CloudBehaviours
         public event Action<IMessageReceivedEvent> MessageReceived;
 
         /// <summary>
-        /// Raised when the player's message subscription changes connection state, as
-        /// <see cref="PlayerConnection.ConnectionStateChanged"/> describes. Suppressed while
+        /// Raised when the player's message subscription changes connection state to
+        /// <see cref="EventConnectionState.Unsynced"/> (the channel dropped and messages sent until it recovers are lost),
+        /// <see cref="EventConnectionState.Error"/> (resubscribing failed and is tried again when it next reconnects) or
+        /// <see cref="EventConnectionState.Subscribed"/> (it recovered). Suppressed while
         /// <see cref="Scope"/> is <c>null</c>.
         /// </summary>
         public event Action<EventConnectionState> ConnectionStateChanged;
@@ -121,7 +123,7 @@ namespace Unity.Services.CloudBehaviours
                     "A player id is required. Use Enable() to follow whichever player is signed in.",
                     nameof(playerId));
 
-            if (m_Enabled)
+            if (m_Enabled || m_PlayerConnection.WarnIfServicesUnavailable())
                 return;
 
             m_ConfiguredPlayerId = playerId;
@@ -134,7 +136,7 @@ namespace Unity.Services.CloudBehaviours
         /// </summary>
         public void Enable()
         {
-            if (m_Enabled)
+            if (m_Enabled || m_PlayerConnection.WarnIfServicesUnavailable())
                 return;
 
             m_Enabled = true;
@@ -145,7 +147,7 @@ namespace Unity.Services.CloudBehaviours
             m_PlayerConnection.ConnectionStateChanged += OnPlayerConnectionStateChanged;
             m_PlayerConnection.Enable();
 
-            // If player connection synchronously fails - this binding is disabled. avoid continuing.
+            // If player connection synchronously fails - this client is disabled. avoid continuing.
             if (!m_Enabled)
                 return;
 

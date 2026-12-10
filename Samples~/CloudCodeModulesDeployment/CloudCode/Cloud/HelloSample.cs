@@ -10,7 +10,7 @@ namespace HelloSample.Cloud
     // assembly and the Deployment window uploads that assembly as the module.
     //
     // Scope.Player keeps a separate copy of the public fields for each player, persisted between calls.
-    // Scopes: https://docs.unity.com/en-us/cloud-code/3.0.0/modules/stateful-cloud-code/state-scopes
+    // Scopes: https://docs.unity.com/en-us/cloud-code/modules/stateful-cloud-code/state-scopes
     [StateScope(Scope.Player)]
     public class HelloSample
     {

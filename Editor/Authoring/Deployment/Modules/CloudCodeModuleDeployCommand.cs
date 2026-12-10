@@ -81,7 +81,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Deployment.Modules
 
             var apiCompatibilityLevel =
                 PlayerSettings.GetApiCompatibilityLevel(NamedBuildTarget.FromBuildTargetGroup(EditorUserBuildSettings.selectedBuildTargetGroup));
-            if (apiCompatibilityLevel != ApiCompatibilityLevel.NET_Standard)
+            if (!IsSupportedApiCompatibilityLevel(apiCompatibilityLevel))
             {
                 FailAll(moduleReferences, k_UnsupportedAPICompatiblityLevel, k_UnsupportedAPICompatiblityLevelDetails, fromDeploymentWindow: true);
                 m_DeploymentAnalytics.SendFailureDeploymentEvent(
@@ -98,6 +98,15 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Deployment.Modules
                 await GenerateAndDeployToLocalAsync(moduleReferences, DeploymentOrigin.Manual, cancellationToken);
             else
                 await GenerateAndDeployToRemoteAsync(moduleReferences, cancellationToken);
+        }
+
+        static bool IsSupportedApiCompatibilityLevel(ApiCompatibilityLevel level)
+        {
+#if UNITY_7000_0_OR_NEWER
+            return level is ApiCompatibilityLevel.NET_Standard or ApiCompatibilityLevel.NET;
+#else
+            return level == ApiCompatibilityLevel.NET_Standard;
+#endif
         }
 
         [InitializeOnLoadMethod]
@@ -118,7 +127,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Deployment.Modules
 
         static string[] CurrentFailedAssemblies()
         {
-            var current = new HashSet<string>(CompilationPipeline.GetAssemblies().Select(a => a.name));
+            var current = new HashSet<string>(ScriptProjects.Editor().Select(project => project.Name));
             return s_FailedAssemblies.Where(current.Contains).ToArray();
         }
 
@@ -445,9 +454,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Deployment.Modules
                 CompilationPipeline.PrecompiledAssemblySources.UserAssembly);
 
             // Grab all assemblies that Unity manages and compiles.
-            var unityCompiledAssemblies = CompilationPipeline.GetAssemblies();
-            var unityCompiledAssemblyPaths = unityCompiledAssemblies.Select(a => a.outputPath);
-            var unityPrecompiledReferencePaths = unityCompiledAssemblies.SelectMany(a => a.compiledAssemblyReferences);
+            var unityCompiledAssemblies = ScriptProjects.Editor().ToList();
+            var unityCompiledAssemblyPaths = unityCompiledAssemblies.Select(project => project.OutputPath);
+            var unityPrecompiledReferencePaths = unityCompiledAssemblies.SelectMany(project => project.ReferencePaths);
 
             var assemblyCache = new Dictionary<string, string>();
             foreach (var path in preCompiledAssemblyPaths

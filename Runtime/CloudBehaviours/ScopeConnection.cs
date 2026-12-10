@@ -25,7 +25,7 @@ namespace Unity.Services.CloudBehaviours
 
         /// <summary>
         /// Raised when the open subscription's connection state changes, as
-        /// <see cref="PlayerConnection.ConnectionStateChanged"/> describes.
+        /// <see cref="EventConnectionState"/> describes.
         /// </summary>
         public event Action<EventConnectionState> ConnectionStateChanged;
 
@@ -88,7 +88,7 @@ namespace Unity.Services.CloudBehaviours
                     return;
             }
 
-            var callbacks = new SubscriptionEventCallbacks();
+            var callbacks = new SubscriptionEventCallbacks { ReceivesBehaviourMessages = true };
             callbacks.MessageReceived += OnSubscriptionMessageReceived;
             callbacks.Kicked += OnSubscriptionKicked;
             callbacks.ConnectionStateChanged += OnSubscriptionConnectionStateChangedWhileOpening;

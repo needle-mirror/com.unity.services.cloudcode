@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Unity.Services.CloudCode.Authoring.Editor.Modules;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -70,9 +71,9 @@ namespace Unity.Services.CloudCode.Authoring.Editor.SourceGenerator
             // Case-insensitive: filesystems (Windows/macOS) and case-only assembly renames must not cause a
             // live assembly's manifest to look orphaned and get deleted.
             var live = new HashSet<string>(
-                CompilationPipeline.GetAssemblies(AssembliesType.Editor)
-                    .Concat(CompilationPipeline.GetAssemblies(AssembliesType.Player))
-                    .Select(assembly => assembly.name),
+                ScriptProjects.Editor()
+                    .Concat(ScriptProjects.Player())
+                    .Select(project => project.Name),
                 StringComparer.OrdinalIgnoreCase);
 
             RemoveOrphans(s_ManifestDirectories, live);

@@ -4,12 +4,12 @@
 //
 //     The members of this client module class are populated by the Cloud Code
 //     Source Generator from the linked Cloud Code module
-//     (see the [CloudModuleClient] attribute below). The generated bindings are
+//     (see the [CloudModuleClient] attribute below). The generated code is
 //     emitted into a separate partial of this class at compile time.
 //
-//     Any members you add here may conflict with the generated bindings and
+//     Any members you add here may conflict with the generated code and
 //     will be overwritten when the source is regenerated. Edit the Cloud module
-//     instead and let the generator update the client bindings.
+//     instead and let the generator update the generated part of the client script.
 // </auto-generated>
 //-----------------------------------------------------------------------------
 

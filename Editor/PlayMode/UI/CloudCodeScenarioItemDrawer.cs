@@ -40,7 +40,7 @@ namespace Unity.Services.CloudCode.Editor.PlayMode
         const string k_DocumentationText = "View Documentation";
         const string k_BuildProfilesMenuPath = "File/Build Profiles";
         const string k_DocumentationUrl =
-            "https://docs.unity.com/en-us/cloud-code/3.0.0/modules/how-to-guides/local-cloud-code-server";
+            "https://docs.unity.com/en-us/cloud-code/modules/how-to-guides/local-cloud-code-server";
 
         static readonly string k_StyleSheetPath =
             PathUtils.Join(CloudCodePackage.EditorPath, "PlayMode", "UI", "Assets", "CloudCodeScenarioItemDrawer.uss");

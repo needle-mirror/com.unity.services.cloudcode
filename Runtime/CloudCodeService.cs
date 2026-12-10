@@ -61,6 +61,10 @@ namespace Unity.Services.CloudCode
         /// <summary>
         /// Subscribe to push messages from the Cloud Code service for the currently logged in player.
         /// </summary>
+        /// <remarks>Message types that start with <c>cloudbehaviour:</c> are reserved for Cloud Behaviours and are not
+        /// delivered to this subscription. Do not send that prefix from your own functions. A subscription also
+        /// carries messages from other functions, so check <see cref="IMessageReceivedEvent.MessageType"/> before
+        /// deserializing a message.</remarks>
         /// <returns>SubscriptionEvents object that can be used to subscribe or unsubscribe from messages.</returns>
         /// <exception cref="CloudCodeException">Thrown if request is unsuccessful.</exception>
         Task<ISubscriptionEvents> SubscribeToPlayerMessagesAsync();
@@ -68,6 +72,10 @@ namespace Unity.Services.CloudCode
         /// <summary>
         /// Subscribe to push messages from the Cloud Code service for the currently logged in player.
         /// </summary>
+        /// <remarks>Message types that start with <c>cloudbehaviour:</c> are reserved for Cloud Behaviours and are not
+        /// delivered to this subscription. Do not send that prefix from your own functions. A subscription also
+        /// carries messages from other functions, so check <see cref="IMessageReceivedEvent.MessageType"/> before
+        /// deserializing a message.</remarks>
         /// <returns>SubscriptionEvents object that can be used to subscribe or unsubscribe from messages.</returns>
         /// <param name="callbacks">SubscriptionEvents that will be registered.</param>
         /// <exception cref="CloudCodeException">Thrown if request is unsuccessful.</exception>
@@ -76,6 +84,10 @@ namespace Unity.Services.CloudCode
         /// <summary>
         /// Subscribe to push messages from the Cloud Code service for all project-wide messages.
         /// </summary>
+        /// <remarks>Message types that start with <c>cloudbehaviour:</c> are reserved for Cloud Behaviours and are not
+        /// delivered to this subscription. Do not send that prefix from your own functions. A subscription also
+        /// carries messages from other functions, so check <see cref="IMessageReceivedEvent.MessageType"/> before
+        /// deserializing a message.</remarks>
         /// <returns>SubscriptionEvents object that can be used to subscribe or unsubscribe from messages.</returns>
         /// <exception cref="CloudCodeException">Thrown if request is unsuccessful.</exception>
         Task<ISubscriptionEvents> SubscribeToProjectMessagesAsync();
@@ -83,6 +95,10 @@ namespace Unity.Services.CloudCode
         /// <summary>
         /// Subscribe to push messages from the Cloud Code service for all project-wide messages.
         /// </summary>
+        /// <remarks>Message types that start with <c>cloudbehaviour:</c> are reserved for Cloud Behaviours and are not
+        /// delivered to this subscription. Do not send that prefix from your own functions. A subscription also
+        /// carries messages from other functions, so check <see cref="IMessageReceivedEvent.MessageType"/> before
+        /// deserializing a message.</remarks>
         /// <returns>SubscriptionEvents object that can be used to subscribe or unsubscribe from messages.</returns>
         /// <param name="callbacks">SubscriptionEvents that will be registered.</param>
         /// <exception cref="CloudCodeException">Thrown if request is unsuccessful.</exception>
@@ -92,9 +108,13 @@ namespace Unity.Services.CloudCode
         /// Subscribe to push messages a module sends to a scope with <c>IPushClient.SendScopeMessageAsync</c>.
         /// Subscribers to the same scope share one channel.
         /// </summary>
-        /// <remarks>While the scope's channel is open, a later subscriber joins it without calling its
+        /// <remarks><para>While the scope's channel is open, a later subscriber joins it without calling its
         /// <paramref name="function"/>. The channel calls the function of the subscriber that opened it again on
-        /// every reconnect, and a failure there shows as an <c>Error</c> connection state.</remarks>
+        /// every reconnect, and a failure there shows as an <c>Error</c> connection state.</para>
+        /// <para>Message types that start with <c>cloudbehaviour:</c> are reserved for Cloud Behaviours and are not
+        /// delivered to this subscription. Do not send that prefix from your own functions. A subscription also
+        /// carries messages from other functions, so check <see cref="IMessageReceivedEvent.MessageType"/> before
+        /// deserializing a message.</para></remarks>
         /// <param name="module">Cloud Code Module that issues the subscription token.</param>
         /// <param name="function">A function of <paramref name="module"/>, in the scope's class, that returns the
         /// reply of <c>IPushClient.GenerateScopeTokenAsync</c>. It runs in <paramref name="scope"/>, so its access
@@ -110,9 +130,13 @@ namespace Unity.Services.CloudCode
         /// Subscribe to push messages a module sends to a scope with <c>IPushClient.SendScopeMessageAsync</c>.
         /// Subscribers to the same scope share one channel.
         /// </summary>
-        /// <remarks>While the scope's channel is open, a later subscriber joins it without calling its
+        /// <remarks><para>While the scope's channel is open, a later subscriber joins it without calling its
         /// <paramref name="function"/>. The channel calls the function of the subscriber that opened it again on
-        /// every reconnect, and a failure there shows as an <c>Error</c> connection state.</remarks>
+        /// every reconnect, and a failure there shows as an <c>Error</c> connection state.</para>
+        /// <para>Message types that start with <c>cloudbehaviour:</c> are reserved for Cloud Behaviours and are not
+        /// delivered to this subscription. Do not send that prefix from your own functions. A subscription also
+        /// carries messages from other functions, so check <see cref="IMessageReceivedEvent.MessageType"/> before
+        /// deserializing a message.</para></remarks>
         /// <param name="module">Cloud Code Module that issues the subscription token.</param>
         /// <param name="function">A function of <paramref name="module"/>, in the scope's class, that returns the
         /// reply of <c>IPushClient.GenerateScopeTokenAsync</c>. It runs in <paramref name="scope"/>, so its access

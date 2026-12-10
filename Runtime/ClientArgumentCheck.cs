@@ -13,7 +13,7 @@ namespace Unity.Services.CloudCode
     /// called directly.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static class BindingArgumentCheck
+    public static class ClientArgumentCheck
     {
         static readonly HashSet<(string Endpoint, string Parameter, Type RuntimeType)> s_Reported = new();
         static readonly Dictionary<(Type Subtype, Type Declared), bool> s_AddsMembers = new();
@@ -128,5 +128,18 @@ namespace Unity.Services.CloudCode
         {
             public static readonly bool Applies = IsSubstitutable(typeof(T));
         }
+    }
+
+    /// <summary>
+    /// Forwards to <see cref="ClientArgumentCheck"/>. Kept so code that still calls this type by name keeps working.
+    /// The source generator now emits calls to <see cref="ClientArgumentCheck"/>.
+    /// </summary>
+    [Obsolete("Use ClientArgumentCheck instead.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static class BindingArgumentCheck
+    {
+        /// <inheritdoc cref="ClientArgumentCheck.WarnIfSubtype{T}"/>
+        public static void WarnIfSubtype<T>(T argument, string endpoint, string parameter)
+            => ClientArgumentCheck.WarnIfSubtype(argument, endpoint, parameter);
     }
 }

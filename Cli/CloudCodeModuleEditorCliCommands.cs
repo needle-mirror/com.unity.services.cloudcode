@@ -56,7 +56,7 @@ namespace Unity.Services.CloudCode.Cli
             try
             {
                 var ok = creator.CreateNewCloudCodeModule(
-                    parentFolder, moduleName, null, null, cloudAssembly, clientAssembly, createScripts: false);
+                    parentFolder, moduleName, null, cloudAssembly, clientAssembly, createScripts: false);
 
                 if (!ok)
                     throw new InvalidOperationException(

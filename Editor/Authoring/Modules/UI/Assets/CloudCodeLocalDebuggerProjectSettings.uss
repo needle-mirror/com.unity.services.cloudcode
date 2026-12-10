@@ -48,3 +48,15 @@
 .unity-base-field {
     margin-right: 0;
 }
+
+.debugger-show-in-toolbar-btn {
+    align-self: center;
+    flex-shrink: 0;
+    margin-left: auto;
+    /* Cancels the help box's right padding so the button lines up with Create and assign. */
+    margin-right: -6px;
+}
+
+.debugger-hidden {
+    display: none;
+}

@@ -93,7 +93,7 @@ namespace Unity.Services.CloudCode.Editor.PlayMode
             if (configuredPort == boundPort)
                 return null;
 
-            return $"Cloud Code: The local server runs on port {boundPort}, but the Cloud Code Local Server Settings asset is set to port {configuredPort}. Restart the local server.";
+            return $"Cloud Code: The local server runs on port {boundPort}, but the port in Project Settings > Services > Cloud Code > Local Debugging is {configuredPort}. Restart the local server.";
         }
 
         internal static string GetPortInUseError(int port)

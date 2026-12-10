@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace __NAMESPACE__
 {
-    [CloudBehaviour(typeof(global::__CLOUD_NAMESPACE__.BehaviourModuleCloudTemplate))]
+    [CloudBehaviourClient(typeof(global::__CLOUD_NAMESPACE__.BehaviourModuleCloudTemplate))]
     public partial class BehaviourModuleClientTemplate : MonoBehaviour
     {
         protected virtual void OnEnable()

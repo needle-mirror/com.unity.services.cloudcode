@@ -20,7 +20,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Projects.Dotnet
         readonly ILogger m_Logger;
 
         static readonly string k_VersionCommand = "--version";
-        static readonly string k_DotnetDefaultPathFallback = "dotnet";
+        internal const string k_DotnetDefaultPathFallback = "dotnet";
 
         public DotnetRunner(IProcessRunner processRunner, ICloudCodePreferences settings, ILogger logger)
         {
@@ -51,6 +51,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Projects.Dotnet
                         k_VersionCommand
                     });
                     m_Preferences.WriteToEditorPrefs();
+                    if (!string.IsNullOrEmpty(configuredPath) && configuredPath != k_DotnetDefaultPathFallback)
+                        m_Logger.LogWarning(ReplacedPathMessage(configuredPath));
                     return true;
                 }
                 catch (Exception e)
@@ -62,9 +64,15 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Projects.Dotnet
             }
         }
 
+        internal static string ReplacedPathMessage(string configuredPath)
+        {
+            return $"The .NET path '{configuredPath}' in Preferences > Cloud Code > .NET Path couldn't run .NET, "
+                + $"so it was replaced with {DotnetExecutable.DescribeFallback()}.";
+        }
+
         public async Task<string> ExecuteDotnetAsync(IEnumerable<string> arguments = default, CancellationToken cancellationToken = default)
         {
-            var startInfo = new ProcessStartInfo(m_Preferences.DotnetPath, string.Join(" ", arguments))
+            var startInfo = new ProcessStartInfo(DotnetExecutable.Resolve(m_Preferences.DotnetPath), string.Join(" ", arguments))
             {
                 UseShellExecute = false,
                 RedirectStandardInput = true,

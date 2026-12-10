@@ -49,9 +49,6 @@ namespace Unity.Services.CloudCode
             s_Default = null;
         }
 
-        // Test seam so the backoff can be driven without real time passing.
-        internal Func<TimeSpan, CancellationToken, Task> Delay = System.Threading.Tasks.Task.Delay;
-
         readonly IUnityServices m_Services;
         CancellationTokenSource m_Cancellation;
         bool m_Armed;
@@ -98,7 +95,7 @@ namespace Unity.Services.CloudCode
             var services = Services;
             if (services == null)
             {
-                Debug.LogWarning("[ModuleHostWarmup] Arm() was called before UnityServices.Instance exists and was ignored. Call it from BeforeSceneLoad or later.");
+                Debug.LogWarning("[ModuleHostWarmup] Arm() was called while UnityServices.Instance doesn't exist and was ignored. Call it from BeforeSceneLoad or later. After scripts recompile in Play Mode, exit and enter Play Mode again.");
                 return;
             }
 
@@ -230,7 +227,7 @@ namespace Unity.Services.CloudCode
                     }
                 }
 
-                await Delay(delay, token);
+                await cloudCode.DelayAsync(delay, token);
                 delay += delay;
             }
         }

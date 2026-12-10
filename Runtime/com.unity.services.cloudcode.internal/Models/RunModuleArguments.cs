@@ -33,7 +33,7 @@ namespace Unity.Services.CloudCode.Internal.Models
         /// </summary>
         /// <param name="@params">Object containing key-value pairs that map on to the parameter definitions for the given function of a module. Parameters are required according to the arguments defined in the function signature. </param>
         /// <param name="scope">scope param</param>
-        /// <param name="version">The module version to run: `latest`, a version number, or a release ID.</param>
+        /// <param name="version">The module version to run: &#x60;latest&#x60;, a version number, or a release ID.</param>
         [Preserve]
         public RunModuleArguments(object @params, RunModuleArgumentsScope scope = default, string version = default)
         {
@@ -57,7 +57,7 @@ namespace Unity.Services.CloudCode.Internal.Models
         public RunModuleArgumentsScope Scope{ get; }
 
         /// <summary>
-        /// The module version to run: `latest`, a version number, or a release ID.
+        /// The module version to run: &#x60;latest&#x60;, a version number, or a release ID.
         /// </summary>
         [Preserve]
         [DataMember(Name = "version", EmitDefaultValue = false)]
@@ -93,6 +93,12 @@ namespace Unity.Services.CloudCode.Internal.Models
         internal Dictionary<string, string> GetAsQueryParam()
         {
             var dictionary = new Dictionary<string, string>();
+
+            if (Version != null)
+            {
+                var versionStringValue = Version.ToString();
+                dictionary.Add("version", versionStringValue);
+            }
 
             return dictionary;
         }

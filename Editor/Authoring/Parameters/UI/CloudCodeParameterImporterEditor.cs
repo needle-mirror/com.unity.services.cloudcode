@@ -2,7 +2,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Unity.Services.CloudCode.Authoring.Editor.AdminApi;
 using Unity.Services.CloudCode.Authoring.Editor.Core.Model;
-using Unity.Services.CloudCode.Authoring.Editor.Projects;
 using Unity.Services.CloudCode.Authoring.Editor.UI;
 using UnityEditor;
 using UnityEditor.AssetImporters;
@@ -41,9 +40,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Parameters.UI
             var parameters = serializedObject.FindProperty(nameof(CloudCodeScriptImporter.Parameters));
             var source = GetMultiObjectParameterSource();
 
-            var isProjectInitialized = CloudCodeProject.IsInitialized();
-
-            m_UIHandler.Handle(parameters, source, isProjectInitialized);
+            m_UIHandler.Handle(parameters, source);
 
             if (serializedObject.targetObjects.Length == 1)
             {

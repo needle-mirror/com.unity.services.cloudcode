@@ -13,7 +13,7 @@ using System;
 namespace Unity.Services.CloudCode.Internal.Http
 {
     /// <summary>Enum for how handling missing members when deserializing.</summary>
-    enum MissingMemberHandling // IMPORTANT - This class should be internal and not public.
+     enum MissingMemberHandling
     {
         /// <summary>Throw an error when a member is missing</summary>
         Error,
@@ -24,7 +24,7 @@ namespace Unity.Services.CloudCode.Internal.Http
     /// <summary>
     /// DeserializationSettings class.
     /// </summary>
-    class DeserializationSettings // IMPORTANT - This class should be internal and not public.
+     class DeserializationSettings
     {
         /// <summary>MissingMemberHandling is set to Error by default.</summary>
         public MissingMemberHandling MissingMemberHandling = MissingMemberHandling.Error;

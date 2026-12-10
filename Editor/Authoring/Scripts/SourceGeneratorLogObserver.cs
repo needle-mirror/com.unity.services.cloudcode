@@ -8,6 +8,7 @@ using System.Threading;
 using Unity.Services.CloudCode.Authoring.Editor.Core.IO;
 using Unity.Services.CloudCode.Authoring.Editor.Modules;
 using Unity.Services.CloudCode.Editor.Shared.Infrastructure.IO;
+using UnityEditor;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -30,6 +31,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Scripts
             m_CloudCodeModuleCollection = cloudCodeModuleCollection;
             m_CloudCodeModuleCollection.CollectionChanged += OnCollectionChanged;
             m_FileSystem = fileSystem;
+            // From Unity 7000 a reload keeps running tasks alive, and the polling would pin the unloaded scripts in memory.
+            AssemblyReloadEvents.beforeAssemblyReload += TryStopObservingLogs;
 
             RefreshLogObserverStatus();
         }

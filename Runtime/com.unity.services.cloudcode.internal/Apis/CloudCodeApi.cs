@@ -22,54 +22,55 @@ namespace Unity.Services.CloudCode.Internal.Apis.CloudCode
     /// </summary>
     internal interface ICloudCodeApiClient
     {
-        /// <summary>
-        /// Async Operation.
-        /// Run module function.
-        /// </summary>
-        /// <param name="request">Request object for RunModule.</param>
-        /// <param name="operationConfiguration">Configuration for RunModule.</param>
-        /// <returns>Task for a Response object containing status code, headers, and Models.RunModuleResponse object.</returns>
-        /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
-        Task<Response<Models.RunModuleResponse>> RunModuleAsync(Unity.Services.CloudCode.Internal.CloudCode.RunModuleRequest request, Configuration operationConfiguration = null);
+            /// <summary>
+            /// Async Operation.
+            /// Run module function.
+            /// </summary>
+            /// <param name="request">Request object for RunModule.</param>
+            /// <param name="operationConfiguration">Configuration for RunModule.</param>
+            /// <returns>Task for a Response object containing status code, headers, and Models.RunModuleResponse object.</returns>
+            /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
+            Task<Response<Models.RunModuleResponse>> RunModuleAsync(Unity.Services.CloudCode.Internal.CloudCode.RunModuleRequest request, Configuration operationConfiguration = null);
 
-        /// <summary>
-        /// Async Operation.
-        /// Run script.
-        /// </summary>
-        /// <param name="request">Request object for RunScript.</param>
-        /// <param name="operationConfiguration">Configuration for RunScript.</param>
-        /// <returns>Task for a Response object containing status code, headers, and Models.RunScriptResponse object.</returns>
-        /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
-        Task<Response<Models.RunScriptResponse>> RunScriptAsync(Unity.Services.CloudCode.Internal.CloudCode.RunScriptRequest request, Configuration operationConfiguration = null);
+            /// <summary>
+            /// Async Operation.
+            /// Run script.
+            /// </summary>
+            /// <param name="request">Request object for RunScript.</param>
+            /// <param name="operationConfiguration">Configuration for RunScript.</param>
+            /// <returns>Task for a Response object containing status code, headers, and Models.RunScriptResponse object.</returns>
+            /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
+            Task<Response<Models.RunScriptResponse>> RunScriptAsync(Unity.Services.CloudCode.Internal.CloudCode.RunScriptRequest request, Configuration operationConfiguration = null);
 
-        /// <summary>
-        /// Async Operation.
-        /// Create a player subscription token.
-        /// </summary>
-        /// <param name="request">Request object for SubscriptionTokenPlayer.</param>
-        /// <param name="operationConfiguration">Configuration for SubscriptionTokenPlayer.</param>
-        /// <returns>Task for a Response object containing status code, headers, and Models.SubscriptionTokenResponse object.</returns>
-        /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
-        Task<Response<Models.SubscriptionTokenResponse>> SubscriptionTokenPlayerAsync(Unity.Services.CloudCode.Internal.CloudCode.SubscriptionTokenPlayerRequest request, Configuration operationConfiguration = null);
+            /// <summary>
+            /// Async Operation.
+            /// Create a player subscription token.
+            /// </summary>
+            /// <param name="request">Request object for SubscriptionTokenPlayer.</param>
+            /// <param name="operationConfiguration">Configuration for SubscriptionTokenPlayer.</param>
+            /// <returns>Task for a Response object containing status code, headers, and Models.SubscriptionTokenResponse object.</returns>
+            /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
+            Task<Response<Models.SubscriptionTokenResponse>> SubscriptionTokenPlayerAsync(Unity.Services.CloudCode.Internal.CloudCode.SubscriptionTokenPlayerRequest request, Configuration operationConfiguration = null);
 
-        /// <summary>
-        /// Async Operation.
-        /// Create a project subscription token.
-        /// </summary>
-        /// <param name="request">Request object for SubscriptionTokenProject.</param>
-        /// <param name="operationConfiguration">Configuration for SubscriptionTokenProject.</param>
-        /// <returns>Task for a Response object containing status code, headers, and Models.SubscriptionTokenResponse object.</returns>
-        /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
-        Task<Response<Models.SubscriptionTokenResponse>> SubscriptionTokenProjectAsync(Unity.Services.CloudCode.Internal.CloudCode.SubscriptionTokenProjectRequest request, Configuration operationConfiguration = null);
+            /// <summary>
+            /// Async Operation.
+            /// Create a project subscription token.
+            /// </summary>
+            /// <param name="request">Request object for SubscriptionTokenProject.</param>
+            /// <param name="operationConfiguration">Configuration for SubscriptionTokenProject.</param>
+            /// <returns>Task for a Response object containing status code, headers, and Models.SubscriptionTokenResponse object.</returns>
+            /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
+            Task<Response<Models.SubscriptionTokenResponse>> SubscriptionTokenProjectAsync(Unity.Services.CloudCode.Internal.CloudCode.SubscriptionTokenProjectRequest request, Configuration operationConfiguration = null);
 
-        /// <summary>
-        /// Async Operation.
-        /// Ready invokers.
-        /// </summary>
-        /// <param name="request">Request object for WarmInvoker.</param>
-        /// <param name="operationConfiguration">Configuration for WarmInvoker.</param>
-        /// <returns>Task for a Response object containing status code and headers.</returns>
-        Task<Response> WarmInvokerAsync(Unity.Services.CloudCode.Internal.CloudCode.WarmInvokerRequest request, Configuration operationConfiguration = null);
+            /// <summary>
+            /// Async Operation.
+            /// Ready invokers.
+            /// </summary>
+            /// <param name="request">Request object for WarmInvoker.</param>
+            /// <param name="operationConfiguration">Configuration for WarmInvoker.</param>
+            /// <returns>Task for a Response object containing status code, headers.</returns>
+            /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
+            Task<Response> WarmInvokerAsync(Unity.Services.CloudCode.Internal.CloudCode.WarmInvokerRequest request, Configuration operationConfiguration = null);
 
     }
 
@@ -237,12 +238,12 @@ namespace Unity.Services.CloudCode.Internal.Apis.CloudCode
         /// </summary>
         /// <param name="request">Request object for WarmInvoker.</param>
         /// <param name="operationConfiguration">Configuration for WarmInvoker.</param>
-        /// <returns>Task for a Response object containing status code and headers.</returns>
+        /// <returns>Task for a Response object containing status code, headers.</returns>
         /// <exception cref="Unity.Services.CloudCode.Internal.Http.HttpException">An exception containing the HttpClientResponse with headers, response code, and string of error.</exception>
         public async Task<Response> WarmInvokerAsync(Unity.Services.CloudCode.Internal.CloudCode.WarmInvokerRequest request,
             Configuration operationConfiguration = null)
         {
-            var statusCodeToTypeMap = new Dictionary<string, System.Type>() { {"200", null   },{"401", typeof(Models.BasicErrorResponse)   },{"404", typeof(Models.BasicErrorResponse)   },{"422", typeof(Models.BasicErrorResponse)   },{"429", typeof(Models.BasicErrorResponse)   },{"500", typeof(Models.BasicErrorResponse)   },{"503", typeof(Models.BasicErrorResponse)   },{"504", typeof(Models.BasicErrorResponse)   } };
+            var statusCodeToTypeMap = new Dictionary<string, System.Type>() { {"200",  null },{"401", typeof(Models.BasicErrorResponse)   },{"404", typeof(Models.BasicErrorResponse)   },{"422", typeof(Models.BasicErrorResponse)   },{"429", typeof(Models.BasicErrorResponse)   },{"500", typeof(Models.BasicErrorResponse)   },{"503", typeof(Models.BasicErrorResponse)   },{"504", typeof(Models.BasicErrorResponse)   } };
 
             // Merge the operation/request level configuration with the client level configuration.
             var finalConfiguration = Configuration.MergeConfigurations(operationConfiguration, Configuration);
@@ -258,5 +259,6 @@ namespace Unity.Services.CloudCode.Internal.Apis.CloudCode
             ResponseHandler.HandleAsyncResponse(response, statusCodeToTypeMap);
             return new Response(response);
         }
+
     }
 }

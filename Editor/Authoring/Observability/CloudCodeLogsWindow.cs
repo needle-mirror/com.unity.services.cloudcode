@@ -20,7 +20,7 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Observability
     class CloudCodeLogsWindow : EditorWindow
     {
         const string k_QuerySyntaxDocsUrl =
-            "https://docs.unity.com/en-us/cloud-code/3.0.0/logging/concepts/filter-logs";
+            "https://docs.unity.com/en-us/cloud-code/logging/concepts/filter-logs";
 
         static readonly string k_AssetPath =
             PathUtils.Join(CloudCodePackage.EditorPath, "Authoring", "Observability", "Assets");

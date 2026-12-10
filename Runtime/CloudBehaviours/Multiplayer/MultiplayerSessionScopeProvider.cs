@@ -16,7 +16,7 @@ namespace Unity.Services.CloudBehaviours
     /// <remarks>
     /// <para>
     /// A session-scoped cloud behaviour holds one server-side state instance per multiplayer session, and
-    /// every call must name which instance it targets — generated bindings do this by passing a
+    /// every call must name which instance it targets — generated client code does this by passing a
     /// <c>CloudCodeScope(ScopeType.MultiplayerSession, sessionId)</c> with each request. This provider
     /// derives that scope from the active session and keeps it current, so game code can bind to
     /// <see cref="Scope"/> and <see cref="ScopeChanged"/> rather than tracking session lifetime itself.
@@ -33,7 +33,7 @@ namespace Unity.Services.CloudBehaviours
     /// overload names the session to follow. Nothing happens until one of them is called.
     /// </para>
     /// </remarks>
-    public sealed class MultiplayerScopeProvider : ICloudCodeScopeProvider
+    public sealed class MultiplayerSessionScopeProvider : ICloudCodeScopeProvider
     {
         /// <summary>
         /// Raised whenever <see cref="Scope"/> changes, including when it is withdrawn. Not raised when
@@ -62,8 +62,10 @@ namespace Unity.Services.CloudBehaviours
         public event Action<IMessageReceivedEvent> MessageReceived;
 
         /// <summary>
-        /// Raised when the player's message subscription changes connection state, as
-        /// <see cref="PlayerConnection.ConnectionStateChanged"/> describes. When a scope channel is configured it
+        /// Raised when the player's message subscription changes connection state to
+        /// <see cref="EventConnectionState.Unsynced"/> (the channel dropped and messages sent until it recovers are lost),
+        /// <see cref="EventConnectionState.Error"/> (resubscribing failed and is tried again when it next reconnects) or
+        /// <see cref="EventConnectionState.Subscribed"/> (it recovered). When a scope channel is configured it
         /// reports that channel's state instead, because the scope channel carries every push. Suppressed while
         /// <see cref="Scope"/> is <c>null</c>.
         /// </summary>
@@ -108,7 +110,7 @@ namespace Unity.Services.CloudBehaviours
         /// The registry to resolve authentication, Cloud Code and the multiplayer service from, or
         /// <c>null</c> to use <see cref="UnityServices.Instance"/>.
         /// </param>
-        public MultiplayerScopeProvider(IUnityServices services = null)
+        public MultiplayerSessionScopeProvider(IUnityServices services = null)
         {
             m_PlayerConnection = new PlayerConnection(services);
         }
@@ -179,7 +181,7 @@ namespace Unity.Services.CloudBehaviours
             if (session == null)
                 throw new ArgumentNullException(nameof(session));
 
-            if (m_Enabled)
+            if (m_Enabled || m_PlayerConnection.WarnIfServicesUnavailable())
                 return;
 
             m_ConfiguredSession = session;
@@ -222,7 +224,7 @@ namespace Unity.Services.CloudBehaviours
                     "A session type is required. Use Enable() to track without a target.",
                     nameof(sessionType));
 
-            if (m_Enabled)
+            if (m_Enabled || m_PlayerConnection.WarnIfServicesUnavailable())
                 return;
 
             var observer = new SessionObserver(sessionType, m_PlayerConnection.Services);
@@ -233,9 +235,9 @@ namespace Unity.Services.CloudBehaviours
         /// <summary>
         /// Tracks the session surfaced by the given observer.
         /// </summary>
-        /// <param name="session">The observer whose session to follow.</param>
+        /// <param name="observer">The observer whose session to follow.</param>
         /// <exception cref="ArgumentNullException">
-        /// <paramref name="session"/> is <c>null</c>. Use <see cref="Enable()"/> to track without a target.
+        /// <paramref name="observer"/> is <c>null</c>. Use <see cref="Enable()"/> to track without a target.
         /// </exception>
         /// <example>
         /// <para>Use this instead of <see cref="Enable(string)"/> when the observer is shared with other code:</para>
@@ -245,15 +247,15 @@ namespace Unity.Services.CloudBehaviours
         /// provider.Enable(observer);
         /// </code>
         /// </example>
-        public void Enable(SessionObserver session)
+        public void Enable(SessionObserver observer)
         {
-            if (session == null)
-                throw new ArgumentNullException(nameof(session));
+            if (observer == null)
+                throw new ArgumentNullException(nameof(observer));
 
-            if (m_Enabled)
+            if (m_Enabled || m_PlayerConnection.WarnIfServicesUnavailable())
                 return;
 
-            m_ConfiguredSessionObserver = session;
+            m_ConfiguredSessionObserver = observer;
             Enable();
         }
 
@@ -292,7 +294,7 @@ namespace Unity.Services.CloudBehaviours
                 throw new ArgumentNullException(nameof(session),
                     "The MultiplayerSession asset is missing or has been destroyed.");
 
-            if (m_Enabled)
+            if (m_Enabled || m_PlayerConnection.WarnIfServicesUnavailable())
                 return;
 
             m_ConfiguredMultiplayerSession = session;
@@ -308,7 +310,7 @@ namespace Unity.Services.CloudBehaviours
         /// </summary>
         public void Enable()
         {
-            if (m_Enabled)
+            if (m_Enabled || m_PlayerConnection.WarnIfServicesUnavailable())
                 return;
 
             m_Enabled = true;
@@ -320,7 +322,7 @@ namespace Unity.Services.CloudBehaviours
             m_PlayerConnection.ConnectionStateChanged += OnPlayerConnectionStateChanged;
             m_PlayerConnection.Enable();
 
-            // If player connection synchronously fails - this binding is disabled. avoid continuing.
+            // If player connection synchronously fails - this client is disabled. avoid continuing.
             if (!m_Enabled)
                 return;
 
@@ -409,7 +411,7 @@ namespace Unity.Services.CloudBehaviours
             }
         }
 
-        // The scope is published only once its channel is open, so no push is missed after the first Hydrate.
+        // The scope is published only once its channel is open, so no push is missed after the first FetchStateAsync.
         CloudCodeScope OpenScopeChannel(CloudCodeScope scope)
         {
             if (scope == null)

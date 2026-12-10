@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Unity.Services.CloudCode.Authoring.Editor.Core.Deployment;
 using Unity.Services.CloudCode.Authoring.Editor.Core.Logging;
@@ -15,6 +16,8 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Scripts.Validation
     class EditorPreDeployValidator : PreDeployValidator
     {
         readonly IInScriptParameters m_InScriptParameters;
+
+        internal TimeSpan InScriptParametersTimeout { get; set; } = InScriptParameters.k_Timeout;
 
         public EditorPreDeployValidator(ILogger logger, IInScriptParameters inScriptParameters)
             : base(logger)
@@ -32,15 +35,32 @@ namespace Unity.Services.CloudCode.Authoring.Editor.Scripts.Validation
             {
                 if (script.Language == Language.JS)
                 {
+                    using var cancellation = new CancellationTokenSource(InScriptParametersTimeout);
                     try
                     {
-                        await m_InScriptParameters.GetParametersFromPath(script.Path);
+                        var inScriptParameters = await m_InScriptParameters.GetParametersFromPath(script.Path, cancellation.Token);
+                        // Deploys the parameters from the same source as the body read at deploy, even if the import is out of date.
+                        if (inScriptParameters is not null)
+                        {
+                            ((Script)script).Parameters = inScriptParameters;
+                        }
                     }
                     catch (InvalidOperationException e)
                     {
                         OnFailedToGetParametersFromPath(invalidScripts, script, e);
                     }
                     catch (NpmCommandFailedException e)
+                    {
+                        OnFailedToGetParametersFromPath(invalidScripts, script, e);
+                    }
+                    catch (OperationCanceledException e)
+                    {
+                        OnFailedToGetParametersFromPath(
+                            invalidScripts,
+                            script,
+                            new TimeoutException(InScriptParameters.TimeoutMessage(InScriptParametersTimeout), e));
+                    }
+                    catch (TimeoutException e)
                     {
                         OnFailedToGetParametersFromPath(invalidScripts, script, e);
                     }

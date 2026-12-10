@@ -23,7 +23,7 @@ namespace Unity.Services.CloudCode.Internal.Http
     /// </summary>
     [Preserve]
     [JsonConverter(typeof(JsonObjectConverter))]
-    interface IDeserializable // IMPORTANT - This interface should be internal and not public.
+     interface IDeserializable
     {
         /// <summary>
         /// Returns the internal object as a string.

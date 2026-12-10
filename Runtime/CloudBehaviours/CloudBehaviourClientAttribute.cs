@@ -6,13 +6,13 @@ namespace Unity.Services.CloudBehaviours
     /// Marks a partial class to generate the cloud behaviour client endpoints
     /// </summary>
     [AttributeUsage(AttributeTargets.Class, Inherited = false)]
-    public sealed class CloudBehaviourAttribute : Attribute
+    public sealed class CloudBehaviourClientAttribute : Attribute
     {
         /// <summary>
-        /// Initializes a new instance of <see cref="CloudBehaviourAttribute"/>.
+        /// Initializes a new instance of <see cref="CloudBehaviourClientAttribute"/>.
         /// </summary>
-        /// <param name="type">The cloud behaviour type to associate with this class.</param>
-        public CloudBehaviourAttribute(Type type)
+        /// <param name="cloudClass">The cloud behaviour type to associate with this class.</param>
+        public CloudBehaviourClientAttribute(Type cloudClass)
         {
         }
     }

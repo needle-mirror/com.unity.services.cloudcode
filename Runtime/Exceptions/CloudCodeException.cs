@@ -55,7 +55,7 @@ namespace Unity.Services.CloudCode
 
 
         /// <summary>
-        /// A Cloud Behaviour endpoint call or <c>Hydrate()</c> ran on the server, but the client's scope changed
+        /// A Cloud Behaviour endpoint call or <c>FetchStateAsync()</c> ran on the server, but the client's scope changed
         /// before its result returned. The result was not applied; retrying would run the call against the new scope.
         /// </summary>
         ScopeChangedDuringCall = 16,
@@ -81,7 +81,7 @@ namespace Unity.Services.CloudCode
         /// <remarks>
         /// <c>null</c> for other reasons, for JavaScript scripts, and for servers that don't send it.
         /// </remarks>
-        public string ScriptErrorMessage
+        internal string ScriptErrorMessage
         {
             get
             {
